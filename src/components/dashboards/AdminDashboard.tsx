@@ -64,32 +64,32 @@ export function AdminDashboard() {
   if (page === 'overview') {
     return (
       <div className="space-y-6">
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div className="max-w-xl">
-            <p className="text-xs font-semibold text-[#2C5BA8] mb-2">
+            <p className="text-xs font-semibold text-[#1e4d6b] mb-2">
               Campus Operations · DIT University
             </p>
-            <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-[#14171D]">
-              Your campus <span className="text-[#F36B24]">food pulse.</span>
+            <h2 className="font-display font-normal text-2xl sm:text-3xl tracking-tight text-[#11100E]">
+              Your campus <span className="text-[#D95F24]">food pulse.</span>
             </h2>
-            <p className="mt-2.5 text-sm text-[#5E6673] leading-relaxed">
+            <p className="mt-2.5 text-sm text-[#5E574C] leading-relaxed">
               Monitor aggregated demand trends, maintain the primary-research evidence register, and evaluate pilot measurement quality without exposing individual student activity.
             </p>
             <div className="mt-5">
               <button
                 type="button"
                 onClick={() => go('evidence')}
-                className="px-4 py-2.5 text-sm font-semibold bg-[#F36B24] text-white rounded-lg hover:bg-[#DC5A17] transition-colors cursor-pointer"
+                className="px-4 py-2.5 text-sm font-semibold bg-[#D95F24] text-white rounded-lg hover:bg-[#11100E] transition-colors cursor-pointer"
               >
                 Open evidence register
               </button>
             </div>
           </div>
-          <div className="hidden lg:block text-right shrink-0 pl-6 border-l border-[#EFEFF1]">
-            <div className="font-mono text-4xl font-semibold text-[#14171D] tabular-nums">
+          <div className="hidden lg:block text-right shrink-0 pl-6 border-l border-[#EAE2D3]">
+            <div className="font-mono text-4xl font-semibold text-[#11100E] tabular-nums">
               {coverage}%
             </div>
-            <div className="text-xs text-[#5E6673] mt-1">Demo match coverage</div>
+            <div className="text-xs text-[#5E574C] mt-1">Demo match coverage</div>
           </div>
         </div>
 
@@ -101,14 +101,14 @@ export function AdminDashboard() {
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
-          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
-            <h3 className="font-display font-semibold text-base text-[#14171D] mb-4">
+          <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6">
+            <h3 className="font-display font-normal text-base text-[#11100E] mb-4">
               Cuisine demand
             </h3>
             <BarChart data={countBy(db.submissions, 'cuisine')} />
           </div>
-          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
-            <h3 className="font-display font-semibold text-base text-[#14171D] mb-4">
+          <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6">
+            <h3 className="font-display font-normal text-base text-[#11100E] mb-4">
               Zone demand
             </h3>
             <BarChart data={countBy(db.submissions, 'zone')} />
@@ -125,19 +125,19 @@ export function AdminDashboard() {
   if (page === 'evidence') {
     return (
       <div className="grid lg:grid-cols-2 gap-6">
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
-          <h3 className="font-display font-semibold text-base text-[#14171D] mb-5">
+        <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6">
+          <h3 className="font-display font-normal text-base text-[#11100E] mb-5">
             Record primary research
           </h3>
           <form onSubmit={(e) => void handleSaveResearch(e)} className="space-y-4">
             <label className="block">
-              <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+              <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                 Method
               </span>
               <select
                 value={method}
                 onChange={(e) => setMethod(e.target.value as ResearchMethod)}
-                className="w-full px-3.5 py-2.5 text-sm border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none"
+                className="w-full px-3.5 py-2.5 text-sm border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none"
               >
                 {RESEARCH_METHODS.map((m) => (
                   <option key={m} value={m}>
@@ -149,7 +149,7 @@ export function AdminDashboard() {
 
             <div className="grid grid-cols-2 gap-4">
               <label className="block">
-                <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+                <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                   Sample size
                 </span>
                 <input
@@ -159,12 +159,12 @@ export function AdminDashboard() {
                   required
                   value={sample}
                   onChange={(e) => setSample(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums border border-[#E5E7EB] rounded-lg focus:border-[#F36B24] outline-none"
+                  className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums border border-[#DDD4C2] rounded-lg focus:border-[#D95F24] outline-none"
                 />
               </label>
 
               <label className="block">
-                <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+                <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                   Evidence date
                 </span>
                 <input
@@ -172,13 +172,13 @@ export function AdminDashboard() {
                   required
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm border border-[#E5E7EB] rounded-lg focus:border-[#F36B24] outline-none"
+                  className="w-full px-3.5 py-2.5 text-sm border border-[#DDD4C2] rounded-lg focus:border-[#D95F24] outline-none"
                 />
               </label>
             </div>
 
             <label className="block">
-              <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+              <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                 Observation / finding
               </span>
               <textarea
@@ -188,12 +188,12 @@ export function AdminDashboard() {
                 value={finding}
                 onChange={(e) => setFinding(e.target.value)}
                 placeholder="Record what was actually observed."
-                className="w-full px-3.5 py-2.5 text-sm border border-[#E5E7EB] rounded-lg focus:border-[#F36B24] outline-none resize-y"
+                className="w-full px-3.5 py-2.5 text-sm border border-[#DDD4C2] rounded-lg focus:border-[#D95F24] outline-none resize-y"
               />
             </label>
 
             <label className="block">
-              <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+              <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                 Limitations
               </span>
               <textarea
@@ -202,14 +202,14 @@ export function AdminDashboard() {
                 value={limits}
                 onChange={(e) => setLimits(e.target.value)}
                 placeholder="Sampling bias, missing hostel zones, small sample..."
-                className="w-full px-3.5 py-2.5 text-sm border border-[#E5E7EB] rounded-lg focus:border-[#F36B24] outline-none resize-y"
+                className="w-full px-3.5 py-2.5 text-sm border border-[#DDD4C2] rounded-lg focus:border-[#D95F24] outline-none resize-y"
               />
             </label>
 
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2.5 text-sm font-semibold bg-[#F36B24] text-white rounded-lg hover:bg-[#DC5A17] disabled:opacity-60 transition-colors cursor-pointer"
+              className="px-5 py-2.5 text-sm font-semibold bg-[#D95F24] text-white rounded-lg hover:bg-[#11100E] disabled:opacity-60 transition-colors cursor-pointer"
             >
               {saving ? 'Saving...' : 'Save evidence record'}
             </button>
@@ -222,30 +222,30 @@ export function AdminDashboard() {
           </div>
         </div>
 
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
-          <h3 className="font-display font-semibold text-base text-[#14171D] mb-4">
+        <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6">
+          <h3 className="font-display font-normal text-base text-[#11100E] mb-4">
             Evidence register ({db.research.length})
           </h3>
           {db.research.length ? (
-            <div className="divide-y divide-[#EFEFF1]">
+            <div className="divide-y divide-[#EAE2D3]">
               {db.research.map((r) => (
                 <div key={r.id} className="py-4 first:pt-0 last:pb-0">
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="font-semibold text-sm text-[#14171D]">
+                    <div className="font-semibold text-sm text-[#11100E]">
                       {r.method} · n={r.sample}
                     </div>
                     <StatusText text="Manually entered · unverified" tone="blue" />
                   </div>
-                  <p className="text-xs text-[#858D99] mt-1">{r.date}</p>
+                  <p className="text-xs text-[#7A7265] mt-1">{r.date}</p>
                   <p className="text-sm text-[#374151] mt-2 leading-relaxed">{r.finding}</p>
-                  <p className="text-xs text-[#5E6673] mt-1.5">
+                  <p className="text-xs text-[#5E574C] mt-1.5">
                     Limitations: {r.limits || 'Not specified'}
                   </p>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="py-12 text-center text-sm text-[#858D99]">
+            <p className="py-12 text-center text-sm text-[#7A7265]">
               No research entered yet. Do not present synthetic seed data as validation.
             </p>
           )}
@@ -257,9 +257,9 @@ export function AdminDashboard() {
   if (page === 'pilot') {
     return (
       <div className="space-y-6">
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
+        <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-            <h3 className="font-display font-semibold text-base text-[#14171D]">
+            <h3 className="font-display font-normal text-base text-[#11100E]">
               Pilot scorecard — measurement framework
             </h3>
             <StatusText text="Framework, not results" tone="blue" />
@@ -271,10 +271,10 @@ export function AdminDashboard() {
             <KpiCard label="Repeat engagement" value="Not measured" hint="Requires longitudinal pilot" />
           </div>
 
-          <h4 className="font-display font-semibold text-sm text-[#14171D] mb-3">
+          <h4 className="font-display font-normal text-sm text-[#11100E] mb-3">
             Recommended pilot measures
           </h4>
-          <ul className="space-y-2 text-sm text-[#5E6673] list-disc pl-5">
+          <ul className="space-y-2 text-sm text-[#5E574C] list-disc pl-5">
             <li>Recruit participants across multiple campus zones, not a single hostel block.</li>
             <li>Interview 5–8 restaurant operators on kitchen capacity, food cost, and minimum viable daily volume.</li>
             <li>Track eligible recommendation views, clicks, and verified completed orders as separate events.</li>
@@ -289,9 +289,9 @@ export function AdminDashboard() {
   // Evidence Status
   return (
     <div className="space-y-5">
-      <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
+      <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-          <h3 className="font-display font-semibold text-base text-[#14171D]">
+          <h3 className="font-display font-normal text-base text-[#11100E]">
             Evidence status — proven vs. unvalidated
           </h3>
           <StatusText text="Honesty layer" tone="blue" />
@@ -300,15 +300,15 @@ export function AdminDashboard() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[480px] text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#E5E7EB] text-xs font-semibold text-[#5E6673]">
+              <tr className="border-b border-[#DDD4C2] text-xs font-semibold text-[#5E574C]">
                 <th className="py-2.5 pr-4">Component</th>
                 <th className="py-2.5">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EFEFF1] text-sm">
+            <tbody className="divide-y divide-[#EAE2D3] text-sm">
               {EVIDENCE_MATRIX.map((row) => (
                 <tr key={row.component}>
-                  <td className="py-3 pr-4 text-[#14171D] font-medium">
+                  <td className="py-3 pr-4 text-[#11100E] font-medium">
                     {row.component}
                   </td>
                   <td className="py-3">

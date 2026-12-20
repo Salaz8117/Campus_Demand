@@ -14,14 +14,14 @@ export function ToastStack() {
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="pointer-events-auto flex items-start gap-2.5 rounded-xl bg-[#14171D] text-white px-4 py-3 text-sm shadow-lg border border-white/10"
+          className="pointer-events-auto flex items-start gap-2.5 rounded-xl bg-[#11100E] text-[#EAE2D3] px-4 py-3 text-sm shadow-lg border border-[#EAE2D3]/18"
         >
           {t.tone === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-[#34D399] shrink-0 mt-0.5" />
+            <CheckCircle2 className="w-4 h-4 text-[#D95F24] shrink-0 mt-0.5" />
           ) : t.tone === 'error' ? (
-            <AlertCircle className="w-4 h-4 text-[#F87171] shrink-0 mt-0.5" />
+            <AlertCircle className="w-4 h-4 text-[#fca5a5] shrink-0 mt-0.5" />
           ) : (
-            <Info className="w-4 h-4 text-[#F36B24] shrink-0 mt-0.5" />
+            <Info className="w-4 h-4 text-[#D95F24] shrink-0 mt-0.5" />
           )}
           <span className="leading-snug">{t.text}</span>
         </div>

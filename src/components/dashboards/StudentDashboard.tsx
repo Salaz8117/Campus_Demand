@@ -131,40 +131,40 @@ export function StudentDashboard() {
   if (page === 'overview') {
     return (
       <div className="space-y-6">
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div className="max-w-xl">
-            <p className="text-xs font-semibold text-[#C24910] mb-2">
+            <p className="text-xs font-semibold text-[#D95F24] mb-2">
               DIT University · Student Workspace
             </p>
-            <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-[#14171D]">
-              What are you <span className="text-[#F36B24]">craving today?</span>
+            <h2 className="font-display font-normal text-2xl sm:text-3xl tracking-tight text-[#11100E]">
+              What are you <span className="text-[#D95F24]">craving today?</span>
             </h2>
-            <p className="mt-2.5 text-sm text-[#5E6673] leading-relaxed">
+            <p className="mt-2.5 text-sm text-[#5E574C] leading-relaxed">
               Submit what you wanted to eat, your budget ceiling, and meal window. Campus Menu Lab groups these signals, checks demo menu gaps, and surfaces opportunities to restaurant partners.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               <button
                 type="button"
                 onClick={() => go('submit')}
-                className="px-4 py-2.5 text-sm font-semibold bg-[#F36B24] text-white rounded-lg hover:bg-[#DC5A17] transition-colors cursor-pointer"
+                className="px-4 py-2.5 text-sm font-semibold bg-[#D95F24] text-white rounded-lg hover:bg-[#11100E] transition-colors cursor-pointer"
               >
                 Submit demand
               </button>
               <button
                 type="button"
                 onClick={() => go('feed')}
-                className="px-4 py-2.5 text-sm font-semibold bg-white text-[#14171D] border border-[#E5E7EB] rounded-lg hover:bg-[#F7F7F5] transition-colors cursor-pointer"
+                className="px-4 py-2.5 text-sm font-semibold bg-white text-[#11100E] border border-[#DDD4C2] rounded-lg hover:bg-[#F5F1E8] transition-colors cursor-pointer"
               >
                 Browse demand feed
               </button>
             </div>
           </div>
-          <div className="hidden lg:block text-right shrink-0 pl-6 border-l border-[#EFEFF1]">
-            <div className="font-mono text-4xl font-semibold text-[#14171D] tabular-nums">
+          <div className="hidden lg:block text-right shrink-0 pl-6 border-l border-[#EAE2D3]">
+            <div className="font-mono text-4xl font-semibold text-[#11100E] tabular-nums">
               {clusters[0] ? clusters[0].interest : '—'}
             </div>
-            <div className="text-xs text-[#5E6673] mt-1">Top cluster interest</div>
-            <div className="text-xs text-[#858D99] mt-0.5 max-w-[180px] truncate">
+            <div className="text-xs text-[#5E574C] mt-1">Top cluster interest</div>
+            <div className="text-xs text-[#7A7265] mt-0.5 max-w-[180px] truncate">
               {clusters[0] ? clusters[0].food : 'No clusters yet'}
             </div>
           </div>
@@ -194,9 +194,9 @@ export function StudentDashboard() {
         </div>
 
         <div className="grid lg:grid-cols-[1.3fr_1fr] gap-6">
-          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
+          <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6">
             <div className="flex items-center justify-between gap-2 mb-2">
-              <h3 className="font-display font-semibold text-base text-[#14171D]">
+              <h3 className="font-display font-normal text-base text-[#11100E]">
                 Top demand clusters on campus
               </h3>
               <StatusText text="Vote to signal interest" tone="blue" />
@@ -216,7 +216,7 @@ export function StudentDashboard() {
 
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display font-semibold text-base text-[#14171D]">
+              <h3 className="font-display font-normal text-base text-[#11100E]">
                 Menu experiments on campus
               </h3>
               <StatusText text="Simulated" tone="orange" />
@@ -236,9 +236,9 @@ export function StudentDashboard() {
 
   if (page === 'submit') {
     return (
-      <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6 sm:p-8 max-w-4xl">
+      <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6 sm:p-8 max-w-4xl">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-          <h3 className="font-display font-semibold text-lg text-[#14171D]">
+          <h3 className="font-display font-normal text-lg text-[#11100E]">
             Report a food demand
           </h3>
           <StatusText text="Takes ~45 seconds" tone="blue" />
@@ -247,7 +247,7 @@ export function StudentDashboard() {
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
           <div className="grid sm:grid-cols-2 gap-4">
             <label className="block">
-              <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+              <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                 Food / dish you wanted
               </span>
               <input
@@ -257,18 +257,18 @@ export function StudentDashboard() {
                 value={food}
                 onChange={(e) => setFood(e.target.value)}
                 placeholder="e.g. high-protein chicken rice bowl"
-                className="w-full px-3.5 py-2.5 text-sm border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none"
+                className="w-full px-3.5 py-2.5 text-sm border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none"
               />
             </label>
 
             <label className="block">
-              <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+              <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                 Cuisine / category
               </span>
               <select
                 value={cuisine}
                 onChange={(e) => setCuisine(e.target.value as CuisineType)}
-                className="w-full px-3.5 py-2.5 text-sm border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none"
+                className="w-full px-3.5 py-2.5 text-sm border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none"
               >
                 {CUISINES.map((c) => (
                   <option key={c} value={c}>
@@ -279,13 +279,13 @@ export function StudentDashboard() {
             </label>
 
             <label className="block">
-              <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+              <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                 Dietary preference (optional)
               </span>
               <select
                 value={diet}
                 onChange={(e) => setDiet(e.target.value as DietType)}
-                className="w-full px-3.5 py-2.5 text-sm border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none"
+                className="w-full px-3.5 py-2.5 text-sm border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none"
               >
                 {DIETS.map((d) => (
                   <option key={d} value={d}>
@@ -296,13 +296,13 @@ export function StudentDashboard() {
             </label>
 
             <label className="block">
-              <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+              <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                 Meal period
               </span>
               <select
                 value={meal}
                 onChange={(e) => setMeal(e.target.value as MealType)}
-                className="w-full px-3.5 py-2.5 text-sm border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none"
+                className="w-full px-3.5 py-2.5 text-sm border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none"
               >
                 {MEALS.map((m) => (
                   <option key={m} value={m}>
@@ -313,7 +313,7 @@ export function StudentDashboard() {
             </label>
 
             <label className="block">
-              <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+              <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                 Minimum budget (₹)
               </span>
               <input
@@ -323,12 +323,12 @@ export function StudentDashboard() {
                 required
                 value={minBudget}
                 onChange={(e) => setMinBudget(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none"
+                className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none"
               />
             </label>
 
             <label className="block">
-              <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+              <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                 Maximum budget (₹)
               </span>
               <input
@@ -338,18 +338,18 @@ export function StudentDashboard() {
                 required
                 value={maxBudget}
                 onChange={(e) => setMaxBudget(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none"
+                className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none"
               />
             </label>
 
             <label className="block">
-              <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+              <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                 Campus zone
               </span>
               <select
                 value={zone}
                 onChange={(e) => setZone(e.target.value as ZoneType)}
-                className="w-full px-3.5 py-2.5 text-sm border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none"
+                className="w-full px-3.5 py-2.5 text-sm border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none"
               >
                 {ZONES.map((z) => (
                   <option key={z} value={z}>
@@ -360,13 +360,13 @@ export function StudentDashboard() {
             </label>
 
             <label className="block">
-              <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+              <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                 Preferred time window
               </span>
               <select
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none"
+                className="w-full px-3.5 py-2.5 text-sm border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none"
               >
                 {TIME_WINDOWS.map((t) => (
                   <option key={t} value={t}>
@@ -377,13 +377,13 @@ export function StudentDashboard() {
             </label>
 
             <label className="block">
-              <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+              <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                 Fulfilment preference
               </span>
               <select
                 value={fulfil}
                 onChange={(e) => setFulfil(e.target.value as FulfilmentType)}
-                className="w-full px-3.5 py-2.5 text-sm border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none"
+                className="w-full px-3.5 py-2.5 text-sm border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none"
               >
                 {FULFILMENTS.map((f) => (
                   <option key={f} value={f}>
@@ -394,13 +394,13 @@ export function StudentDashboard() {
             </label>
 
             <label className="block">
-              <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+              <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                 Likelihood to buy at this budget
               </span>
               <select
                 value={willingness}
                 onChange={(e) => setWillingness(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 text-sm border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none"
+                className="w-full px-3.5 py-2.5 text-sm border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none"
               >
                 <option value={1}>1 — Very unlikely</option>
                 <option value={2}>2 — Unlikely</option>
@@ -412,7 +412,7 @@ export function StudentDashboard() {
           </div>
 
           <label className="block">
-            <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+            <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
               What did you fail to find?
             </span>
             <textarea
@@ -421,12 +421,12 @@ export function StudentDashboard() {
               value={problem}
               onChange={(e) => setProblem(e.target.value)}
               placeholder="e.g. protein-rich meals above my budget; closest options cost ₹200+..."
-              className="w-full px-3.5 py-2.5 text-sm border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none resize-y"
+              className="w-full px-3.5 py-2.5 text-sm border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none resize-y"
             />
           </label>
 
           <label className="block">
-            <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+            <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
               What did you do instead?
             </span>
             <input
@@ -435,16 +435,16 @@ export function StudentDashboard() {
               value={didInstead}
               onChange={(e) => setDidInstead(e.target.value)}
               placeholder="Ordered elsewhere / local vendor / skipped meal..."
-              className="w-full px-3.5 py-2.5 text-sm border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none"
+              className="w-full px-3.5 py-2.5 text-sm border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none"
             />
           </label>
 
-          <label className="flex items-center gap-2.5 text-sm text-[#4B5563] cursor-pointer">
+          <label className="flex items-center gap-2.5 text-sm text-[#5E574C] cursor-pointer">
             <input
               type="checkbox"
               checked={anonymous}
               onChange={(e) => setAnonymous(e.target.checked)}
-              className="w-4 h-4 accent-[#F36B24]"
+              className="w-4 h-4 accent-[#D95F24]"
             />
             Share anonymously in aggregated insights
           </label>
@@ -453,7 +453,7 @@ export function StudentDashboard() {
             <button
               type="submit"
               disabled={submitting}
-              className="px-5 py-2.5 text-sm font-semibold bg-[#F36B24] text-white rounded-lg hover:bg-[#DC5A17] disabled:opacity-60 transition-colors cursor-pointer"
+              className="px-5 py-2.5 text-sm font-semibold bg-[#D95F24] text-white rounded-lg hover:bg-[#11100E] disabled:opacity-60 transition-colors cursor-pointer"
             >
               {submitting ? 'Recording...' : 'Record demand'}
             </button>
@@ -466,7 +466,7 @@ export function StudentDashboard() {
                 setMinBudget(100);
                 setMaxBudget(150);
               }}
-              className="px-4 py-2.5 text-sm font-semibold bg-white border border-[#E5E7EB] text-[#14171D] rounded-lg hover:bg-[#F7F7F5] transition-colors cursor-pointer"
+              className="px-4 py-2.5 text-sm font-semibold bg-white border border-[#DDD4C2] text-[#11100E] rounded-lg hover:bg-[#F5F1E8] transition-colors cursor-pointer"
             >
               Clear form
             </button>
@@ -485,20 +485,20 @@ export function StudentDashboard() {
   if (page === 'feed') {
     return (
       <div className="space-y-5">
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
+        <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-            <h3 className="font-display font-semibold text-base text-[#14171D]">
+            <h3 className="font-display font-normal text-base text-[#11100E]">
               Aggregated demand feed
             </h3>
             <StatusText text="One demo vote per cluster per browser" tone="blue" />
           </div>
 
-          <div className="flex flex-wrap gap-3 mb-4 pb-4 border-b border-[#EFEFF1]">
+          <div className="flex flex-wrap gap-3 mb-4 pb-4 border-b border-[#EAE2D3]">
             <select
               aria-label="Filter by meal period"
               value={feedMeal}
               onChange={(e) => setFeedMeal(e.target.value)}
-              className="px-3.5 py-2 text-sm border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] min-w-[170px]"
+              className="px-3.5 py-2 text-sm border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] min-w-[170px]"
             >
               <option>All meals</option>
               {MEALS.map((m) => (
@@ -510,7 +510,7 @@ export function StudentDashboard() {
               aria-label="Filter by cuisine"
               value={feedCuisine}
               onChange={(e) => setFeedCuisine(e.target.value)}
-              className="px-3.5 py-2 text-sm border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] min-w-[170px]"
+              className="px-3.5 py-2 text-sm border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] min-w-[170px]"
             >
               <option>All cuisines</option>
               {uniqueCuisines.map((c) => (
@@ -532,12 +532,12 @@ export function StudentDashboard() {
               ))}
             </div>
           ) : (
-            <p className="py-10 text-center text-sm text-[#858D99]">
+            <p className="py-10 text-center text-sm text-[#7A7265]">
               No demand clusters match these filters.
             </p>
           )}
 
-          <p className="text-xs text-[#858D99] mt-4">
+          <p className="text-xs text-[#7A7265] mt-4">
             {filteredClusters.length} cluster(s) shown, sorted by interest.
           </p>
         </div>
@@ -552,9 +552,9 @@ export function StudentDashboard() {
   if (page === 'discovery') {
     return (
       <div className="space-y-5">
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
+        <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-            <h3 className="font-display font-semibold text-base text-[#14171D]">
+            <h3 className="font-display font-normal text-base text-[#11100E]">
               Discovery — demo menu and active experiments
             </h3>
             <StatusText text="Synthetic menu subset" tone="orange" />
@@ -562,7 +562,7 @@ export function StudentDashboard() {
 
           <div className="grid sm:grid-cols-3 gap-4 mb-6">
             <label className="block">
-              <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+              <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                 Search dish or restaurant
               </span>
               <input
@@ -570,30 +570,30 @@ export function StudentDashboard() {
                 value={discSearch}
                 onChange={(e) => setDiscSearch(e.target.value)}
                 placeholder="paneer, noodles, idli..."
-                className="w-full px-3.5 py-2 text-sm border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none"
+                className="w-full px-3.5 py-2 text-sm border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none"
               />
             </label>
 
             <label className="block">
-              <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+              <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                 Max budget (₹)
               </span>
               <input
                 type="number"
                 value={discMax}
                 onChange={(e) => setDiscMax(Number(e.target.value))}
-                className="w-full px-3.5 py-2 text-sm font-mono tabular-nums border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none"
+                className="w-full px-3.5 py-2 text-sm font-mono tabular-nums border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none"
               />
             </label>
 
             <label className="block">
-              <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+              <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                 Meal period
               </span>
               <select
                 value={discMeal}
                 onChange={(e) => setDiscMeal(e.target.value)}
-                className="w-full px-3.5 py-2 text-sm border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none"
+                className="w-full px-3.5 py-2 text-sm border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none"
               >
                 <option value="All">All meals</option>
                 {MEALS.map((m) => (
@@ -613,22 +613,22 @@ export function StudentDashboard() {
                   return (
                     <div
                       key={`exp_${e.id}`}
-                      className="border border-[#FCD5BE] bg-[#FFF7F1] rounded-xl p-5 flex flex-col justify-between"
+                      className="border border-[#E5B293] bg-[#F5F1E8] rounded-xl p-5 flex flex-col justify-between"
                     >
                       <div>
-                        <p className="text-xs font-semibold text-[#C24910] mb-1.5">
+                        <p className="text-xs font-semibold text-[#D95F24] mb-1.5">
                           Menu experiment (simulated)
                         </p>
-                        <h4 className="font-display font-semibold text-base text-[#14171D]">
+                        <h4 className="font-display font-normal text-base text-[#11100E]">
                           {e.name}
                         </h4>
-                        <p className="text-xs text-[#5E6673] mt-1">{e.restaurant}</p>
-                        <p className="text-xs text-[#858D99] mt-2 leading-relaxed">
+                        <p className="text-xs text-[#5E574C] mt-1">{e.restaurant}</p>
+                        <p className="text-xs text-[#7A7265] mt-2 leading-relaxed">
                           {e.target}. Demand-backed pilot item with simulated metrics.
                         </p>
                       </div>
-                      <div className="flex items-center justify-between pt-4 mt-4 border-t border-[#FCDFC9]">
-                        <span className="font-mono font-semibold text-base text-[#14171D] tabular-nums">
+                      <div className="flex items-center justify-between pt-4 mt-4 border-t border-[#DDD4C2]">
+                        <span className="font-mono font-semibold text-base text-[#11100E] tabular-nums">
                           {formatINR(e.price)}
                         </span>
                         <StatusText
@@ -648,22 +648,22 @@ export function StudentDashboard() {
                 return (
                   <div
                     key={`menu_${m.id}`}
-                    className="border border-[#E5E7EB] bg-white rounded-xl p-5 flex flex-col justify-between"
+                    className="border border-[#DDD4C2] bg-white rounded-xl p-5 flex flex-col justify-between"
                   >
                     <div>
-                      <p className="text-xs text-[#5E6673] mb-1.5">
+                      <p className="text-xs text-[#5E574C] mb-1.5">
                         {m.cuisine} · {m.meal}
                       </p>
-                      <h4 className="font-display font-semibold text-base text-[#14171D]">
+                      <h4 className="font-display font-normal text-base text-[#11100E]">
                         {m.dish}
                       </h4>
-                      <p className="text-xs text-[#5E6673] mt-1">{m.restaurant}</p>
-                      <p className="text-xs text-[#858D99] mt-2">
+                      <p className="text-xs text-[#5E574C] mt-1">{m.restaurant}</p>
+                      <p className="text-xs text-[#7A7265] mt-2">
                         {m.diet} · {m.zone}
                       </p>
                     </div>
-                    <div className="flex items-center justify-between pt-4 mt-4 border-t border-[#EFEFF1]">
-                      <span className="font-mono font-semibold text-base text-[#14171D] tabular-nums">
+                    <div className="flex items-center justify-between pt-4 mt-4 border-t border-[#EAE2D3]">
+                      <span className="font-mono font-semibold text-base text-[#11100E] tabular-nums">
                         {formatINR(m.price)}
                       </span>
                       <StatusText
@@ -676,7 +676,7 @@ export function StudentDashboard() {
               })}
             </div>
           ) : (
-            <p className="py-10 text-center text-sm text-[#858D99]">
+            <p className="py-10 text-center text-sm text-[#7A7265]">
               No demo matches found. This does not prove such an option is absent on Swiggy.
             </p>
           )}
@@ -692,14 +692,14 @@ export function StudentDashboard() {
   // Activity view
   return (
     <div className="space-y-5">
-      <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
-        <h3 className="font-display font-semibold text-base text-[#14171D] mb-4">
+      <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6">
+        <h3 className="font-display font-normal text-base text-[#11100E] mb-4">
           My demand submissions
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#E5E7EB] text-xs font-semibold text-[#5E6673]">
+              <tr className="border-b border-[#DDD4C2] text-xs font-semibold text-[#5E574C]">
                 <th className="py-2.5 pr-4">Dish</th>
                 <th className="py-2.5 pr-4">Meal</th>
                 <th className="py-2.5 pr-4">Budget</th>
@@ -707,18 +707,18 @@ export function StudentDashboard() {
                 <th className="py-2.5">Source</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EFEFF1] text-sm">
+            <tbody className="divide-y divide-[#EAE2D3] text-sm">
               {mySubmissions.length ? (
                 mySubmissions.map((s) => (
                   <tr key={s.id}>
-                    <td className="py-3 pr-4 font-medium text-[#14171D]">
+                    <td className="py-3 pr-4 font-medium text-[#11100E]">
                       {s.food}
                     </td>
-                    <td className="py-3 pr-4 text-[#5E6673]">{s.meal}</td>
-                    <td className="py-3 pr-4 font-mono text-xs tabular-nums text-[#14171D]">
+                    <td className="py-3 pr-4 text-[#5E574C]">{s.meal}</td>
+                    <td className="py-3 pr-4 font-mono text-xs tabular-nums text-[#11100E]">
                       {formatINR(s.min)}–{formatINR(s.max)}
                     </td>
-                    <td className="py-3 pr-4 text-[#5E6673]">
+                    <td className="py-3 pr-4 text-[#5E574C]">
                       {s.didInstead || '—'}
                     </td>
                     <td className="py-3">
@@ -731,7 +731,7 @@ export function StudentDashboard() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-sm text-[#858D99]">
+                  <td colSpan={5} className="py-8 text-center text-sm text-[#7A7265]">
                     You have not submitted any demand signals yet.
                   </td>
                 </tr>
@@ -740,12 +740,12 @@ export function StudentDashboard() {
           </table>
         </div>
 
-        <div className="mt-6 pt-5 border-t border-[#EFEFF1]">
-          <h4 className="font-display font-semibold text-sm text-[#14171D] mb-2">
+        <div className="mt-6 pt-5 border-t border-[#EAE2D3]">
+          <h4 className="font-display font-normal text-sm text-[#11100E] mb-2">
             My voted clusters ({db.userVotes.length})
           </h4>
           {db.userVotes.length ? (
-            <ul className="space-y-1.5 text-sm text-[#5E6673]">
+            <ul className="space-y-1.5 text-sm text-[#5E574C]">
               {db.userVotes.map((k) => {
                 const c = clusters.find((x) => x.key === k);
                 if (!c) return null;
@@ -757,7 +757,7 @@ export function StudentDashboard() {
               })}
             </ul>
           ) : (
-            <p className="text-xs text-[#858D99]">
+            <p className="text-xs text-[#7A7265]">
               You have not voted on any cluster yet.
             </p>
           )}

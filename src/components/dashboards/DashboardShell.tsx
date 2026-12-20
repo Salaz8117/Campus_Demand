@@ -130,22 +130,22 @@ export function DashboardShell() {
   };
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-[#14171D] text-[#E5E7EB] p-4">
+    <div className="flex flex-col h-full bg-[#11100E] text-[#EAE2D3] p-4 border-r border-[#EAE2D3]/12">
       <div className="flex items-center justify-between gap-2 px-2 pt-1 pb-4">
         <button
           type="button"
           onClick={() => setView('landing')}
           className="flex items-center gap-2.5 text-left cursor-pointer group"
         >
-          <span className="font-display font-bold text-base tracking-tight text-white group-hover:text-[#F59E6C] transition-colors whitespace-nowrap">
-            Campus <span className="text-[#F36B24]">Menu Lab</span>
+          <span className="font-display font-normal text-[18px] tracking-[-0.02em] text-[#EAE2D3] group-hover:text-[#D95F24] transition-colors whitespace-nowrap">
+            Campus Menu Lab
           </span>
         </button>
         <button
           type="button"
           onClick={() => setSidebarOpen(false)}
           aria-label="Close navigation"
-          className="lg:hidden p-1.5 text-[#9AA3B0] hover:text-white cursor-pointer"
+          className="lg:hidden p-1.5 text-[#EAE2D3]/70 hover:text-[#EAE2D3] cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
@@ -154,15 +154,15 @@ export function DashboardShell() {
       <button
         type="button"
         onClick={() => setView('landing')}
-        className="flex items-center gap-1.5 px-2.5 py-1.5 mb-4 text-xs text-[#9AA3B0] hover:text-white transition-colors cursor-pointer"
+        className="flex items-center gap-1.5 px-2.5 py-1.5 mb-4 text-xs text-[#EAE2D3]/68 hover:text-[#D95F24] transition-colors cursor-pointer"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         Back to landing page
       </button>
 
       {/* Experience Mode Switcher */}
-      <div className="rounded-xl bg-[#1B1F27] border border-[#2A303C] p-3 mb-5">
-        <label className="block text-[11px] font-medium text-[#9AA3B0] mb-1.5">
+      <div className="rounded-xl bg-[#1B1915] border border-[#F5F1E8]/14 p-3 mb-5">
+        <label className="block font-mono text-[10px] uppercase tracking-[0.09em] text-[#D95F24] mb-1.5">
           Experience mode
         </label>
         <select
@@ -172,25 +172,25 @@ export function DashboardShell() {
             switchRole(e.target.value as RoleId);
             setSidebarOpen(false);
           }}
-          className="w-full bg-transparent text-white text-sm font-semibold outline-none cursor-pointer"
+          className="w-full bg-transparent text-[#EAE2D3] text-sm font-medium outline-none cursor-pointer"
         >
-          <option value="student" className="text-[#14171D]">
+          <option value="student" className="text-[#11100E]">
             Student
           </option>
-          <option value="restaurant" className="text-[#14171D]">
+          <option value="restaurant" className="text-[#11100E]">
             Restaurant partner
           </option>
-          <option value="swiggy" className="text-[#14171D]">
+          <option value="swiggy" className="text-[#11100E]">
             Swiggy business
           </option>
-          <option value="admin" className="text-[#14171D]">
+          <option value="admin" className="text-[#11100E]">
             Campus administrator
           </option>
         </select>
       </div>
 
       {/* Navigation */}
-      <div className="text-[11px] font-medium text-[#7C8594] px-2.5 mb-2">
+      <div className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#EAE2D3]/52 px-2.5 mb-2">
         Workspace
       </div>
       <nav className="space-y-1 flex-1 overflow-y-auto">
@@ -207,8 +207,8 @@ export function DashboardShell() {
               }}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
                 active
-                  ? 'bg-[#F36B24] text-white'
-                  : 'text-[#A0A8B5] hover:bg-[#1B1F27] hover:text-white'
+                  ? 'bg-[#D95F24] text-[#F5F1E8] font-semibold'
+                  : 'text-[#EAE2D3]/78 hover:bg-[#B84D1B] hover:text-[#EAE2D3]'
               }`}
             >
               <Icon className="w-4 h-4 shrink-0" />
@@ -219,13 +219,13 @@ export function DashboardShell() {
       </nav>
 
       {/* Firebase Auth & Cloud Sync Panel */}
-      <div className="mt-4 pt-4 border-t border-[#2A303C] space-y-3">
+      <div className="mt-4 pt-4 border-t border-[#EAE2D3]/14 space-y-3">
         {user ? (
-          <div className="rounded-xl bg-[#1B1F27] border border-[#2A303C] p-3">
-            <div className="text-xs font-semibold text-white truncate">
+          <div className="rounded-xl bg-[#1B1915] border border-[#F5F1E8]/14 p-3">
+            <div className="text-xs font-semibold text-[#EAE2D3] truncate">
               {user.displayName || 'Signed in'}
             </div>
-            <div className="text-[11px] text-[#9AA3B0] mt-0.5 truncate">
+            <div className="text-[11px] text-[#EAE2D3]/68 mt-0.5 truncate">
               Firestore cloud sync active
             </div>
             <div className="flex items-center gap-2 mt-2.5">
@@ -233,7 +233,7 @@ export function DashboardShell() {
                 type="button"
                 onClick={() => void syncCloud()}
                 disabled={cloudSyncing}
-                className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-[#2A303C] hover:bg-[#363D4C] text-white rounded-md cursor-pointer disabled:opacity-60"
+                className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-[#11100E] hover:bg-[#1B1915] text-[#EAE2D3] rounded-md cursor-pointer disabled:opacity-60"
               >
                 <RefreshCw className={`w-3 h-3 ${cloudSyncing ? 'animate-spin' : ''}`} />
                 Sync
@@ -241,7 +241,7 @@ export function DashboardShell() {
               <button
                 type="button"
                 onClick={() => void signOut()}
-                className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-[#2A303C] hover:border-[#4B5563] text-[#C7CED8] rounded-md cursor-pointer"
+                className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-[#EAE2D3]/25 hover:border-[#EAE2D3]/60 text-[#EAE2D3]/85 rounded-md cursor-pointer"
               >
                 <LogOut className="w-3 h-3" />
                 Out
@@ -252,14 +252,14 @@ export function DashboardShell() {
           <button
             type="button"
             onClick={() => void signIn()}
-            className="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-white text-[#14171D] text-xs font-semibold hover:bg-[#F3F4F6] transition-colors cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-[#EAE2D3] text-[#11100E] text-xs font-semibold hover:bg-[#D95F24] hover:text-[#F5F1E8] transition-colors cursor-pointer"
           >
             <LogIn className="w-3.5 h-3.5" />
             Sign in with Google to sync
           </button>
         )}
 
-        <div className="text-[11px] text-[#7C8594] leading-relaxed px-1">
+        <div className="text-[11px] text-[#EAE2D3]/55 leading-relaxed px-1">
           Simulated demo data active. No live Swiggy, restaurant, or student systems are connected.
         </div>
       </div>
@@ -267,7 +267,7 @@ export function DashboardShell() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F7F7F5] text-[#14171D] flex">
+    <div className="min-h-screen bg-[#F5F1E8] text-[#11100E] flex">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 fixed inset-y-0 left-0 z-30">
         {sidebarContent}
@@ -277,7 +277,7 @@ export function DashboardShell() {
       {sidebarOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
           <div
-            className="fixed inset-0 bg-black/50"
+            className="fixed inset-0 bg-[#11100E]/60 backdrop-blur-xs"
             onClick={() => setSidebarOpen(false)}
           />
           <aside className="relative w-72 max-w-[85vw] h-full z-10">
@@ -298,21 +298,21 @@ export function DashboardShell() {
       {/* Main Content */}
       <div className="flex-1 lg:ml-64 min-w-0 flex flex-col">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-[#F7F7F5]/95 border-b border-[#E5E7EB]">
+        <header className="sticky top-0 z-20 bg-[#F5F1E8]/95 backdrop-blur-sm border-b border-[#DDD4C2]">
           <div className="max-w-[1400px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 aria-label="Open menu"
                 onClick={() => setSidebarOpen(true)}
-                className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#E5E7EB] bg-white text-[#14171D] shrink-0 cursor-pointer"
+                className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#DDD4C2] bg-white text-[#11100E] shrink-0 cursor-pointer"
               >
                 <Menu className="w-4 h-4" />
               </button>
-              <div className="text-xs sm:text-sm text-[#5E6673] truncate">
-                <span>{ROLE_LABELS[role]}</span>
-                <span className="mx-2 text-[#D1D5DB]">/</span>
-                <span className="font-semibold text-[#14171D]">{title}</span>
+              <div className="text-xs sm:text-sm text-[#5E574C] truncate">
+                <span className="font-mono text-[11px] uppercase tracking-[0.06em]">{ROLE_LABELS[role]}</span>
+                <span className="mx-2 text-[#DDD4C2]">/</span>
+                <span className="font-medium text-[#11100E]">{title}</span>
               </div>
             </div>
 
@@ -320,7 +320,7 @@ export function DashboardShell() {
               <button
                 type="button"
                 onClick={exportData}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white border border-[#E5E7EB] rounded-lg text-[#14171D] hover:bg-[#FAFAFB] whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white border border-[#DDD4C2] rounded-lg text-[#11100E] hover:border-[#D95F24] whitespace-nowrap cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Export</span>
@@ -328,7 +328,7 @@ export function DashboardShell() {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white border border-[#E5E7EB] rounded-lg text-[#14171D] hover:bg-[#FAFAFB] whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white border border-[#DDD4C2] rounded-lg text-[#11100E] hover:border-[#D95F24] whitespace-nowrap cursor-pointer"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Import</span>
@@ -336,7 +336,7 @@ export function DashboardShell() {
               <button
                 type="button"
                 onClick={() => setConfirmResetOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white border border-[#E5E7EB] rounded-lg text-[#5E6673] hover:text-[#14171D] hover:bg-[#FAFAFB] whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white border border-[#DDD4C2] rounded-lg text-[#5E574C] hover:text-[#11100E] hover:border-[#D95F24] whitespace-nowrap cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Reset</span>
@@ -347,16 +347,16 @@ export function DashboardShell() {
 
         {/* Page Body */}
         <main className="max-w-[1400px] w-full mx-auto px-4 sm:px-8 py-6 sm:py-8 flex-1">
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-6 pb-5 border-b border-[#E5E7EB]">
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-6 pb-5 border-b border-[#DDD4C2]">
             <div>
-              <h1 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-[#14171D]">
+              <h1 className="font-display font-light text-3xl sm:text-4xl tracking-[-0.025em] text-[#11100E]">
                 {title}
               </h1>
-              <p className="text-sm text-[#5E6673] mt-1">{subtitle}</p>
+              <p className="text-sm text-[#5E574C] mt-1">{subtitle}</p>
             </div>
-            <div className="text-xs text-[#5E6673]">
-              <strong className="text-[#14171D]">{ROLE_DESC[role]}</strong>
-              <span className="mx-2 text-[#D1D5DB]">·</span>
+            <div className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-[#5E574C]">
+              <strong className="text-[#D95F24] font-semibold">{ROLE_DESC[role]}</strong>
+              <span className="mx-2 text-[#DDD4C2]">·</span>
               <span>Synthetic demo data</span>
             </div>
           </div>
@@ -378,26 +378,26 @@ export function DashboardShell() {
       {/* In-page reset confirmation modal (never window.confirm) */}
       {confirmResetOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#11100E]/55 backdrop-blur-xs flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="reset-dialog-title"
         >
-          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6 max-w-md w-full shadow-xl">
+          <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6 max-w-md w-full shadow-xl">
             <h2
               id="reset-dialog-title"
-              className="font-display font-bold text-lg text-[#14171D]"
+              className="font-display font-normal text-xl text-[#11100E]"
             >
               Reset demo dataset?
             </h2>
-            <p className="text-sm text-[#5E6673] mt-2 leading-relaxed">
+            <p className="text-sm text-[#5E574C] mt-2 leading-relaxed">
               This will reset local submissions, votes, experiments, and research records back to the original synthetic seed dataset in this browser.
             </p>
             <div className="flex items-center justify-end gap-2.5 mt-6">
               <button
                 type="button"
                 onClick={() => setConfirmResetOpen(false)}
-                className="px-4 py-2 text-sm font-medium bg-white border border-[#E5E7EB] rounded-lg text-[#14171D] hover:bg-[#F7F7F5] cursor-pointer"
+                className="px-4 py-2 text-sm font-medium bg-white border border-[#DDD4C2] rounded-lg text-[#11100E] hover:bg-[#F5F1E8] cursor-pointer"
               >
                 Cancel
               </button>
@@ -407,7 +407,7 @@ export function DashboardShell() {
                   resetDemo();
                   setConfirmResetOpen(false);
                 }}
-                className="px-4 py-2 text-sm font-semibold bg-[#B93835] text-white rounded-lg hover:bg-[#9E2D2A] cursor-pointer"
+                className="px-4 py-2 text-sm font-semibold bg-[#9E2D2A] text-white rounded-lg hover:bg-[#7F2220] cursor-pointer"
               >
                 Reset demo data
               </button>

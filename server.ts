@@ -1,6 +1,7 @@
 import express from 'express';
 import dotenv from 'dotenv';
 import path from 'path';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
 
@@ -14,15 +15,100 @@ const PORT = Number(process.env.PORT) || 3000;
 
 app.use(express.json({ limit: '25mb' }));
 
-function getGeminiClient(): GoogleGenAI | null {
+function getGeminiApiKey(): string | null {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
     return null;
   }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-  });
+  return apiKey;
+}
+
+function getElevenLabsApiKey(): string | null {
+  const apiKey = process.env.ELEVENLABS_API_KEY;
+  if (!apiKey || apiKey === 'MY_ELEVENLABS_API_KEY') {
+    return null;
+  }
+  return apiKey;
+}
+
+// Default Gemini client for text/document reasoning
+const geminiApiKey = getGeminiApiKey();
+const geminiAi = geminiApiKey
+  ? new GoogleGenAI({
+      apiKey: geminiApiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    })
+  : null;
+
+// Dedicated v1beta client for Gemini TTS (required by gemini-3.8-flash-tts / flash-lite-tts)
+const audioAi = geminiApiKey
+  ? new GoogleGenAI({
+      apiKey: geminiApiKey,
+      apiVersion: 'v1beta',
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    })
+  : null;
+
+function getGeminiClient(): GoogleGenAI | null {
+  return geminiAi;
+}
+
+interface StudioVoicePreset {
+  id: 'charon' | 'zephyr' | 'kore';
+  label: string;
+  description: string;
+  geminiVoice: 'Charon' | 'Zephyr' | 'Kore';
+  elevenLabsDefaultVoiceId: string;
+  stylePrompt: string;
+}
+
+const STUDIO_VOICES: Record<StudioVoicePreset['id'], StudioVoicePreset> = {
+  charon: {
+    id: 'charon',
+    label: 'Warm Documentary',
+    description: 'Calm, grounded storyteller',
+    geminiVoice: 'Charon',
+    elevenLabsDefaultVoiceId: 'nPczCjzI2devNBz1zQrb',
+    stylePrompt:
+      'Warm, natural, unhurried documentary narrator speaking directly to one listener like a thoughtful founder presenting a film. Calm human pacing, gentle conversational pauses, subtle warmth, never robotic or overly excited.',
+  },
+  zephyr: {
+    id: 'zephyr',
+    label: 'Natural Editorial',
+    description: 'Clear, engaging narrator',
+    geminiVoice: 'Zephyr',
+    elevenLabsDefaultVoiceId: 'EXAVITQu4vr4xnSDxMaL',
+    stylePrompt:
+      'Clear, articulate, warm human host explaining a food-technology design project. Conversational and composed, natural breath and cadence, authentic and grounded like an NPR or design-film voiceover.',
+  },
+  kore: {
+    id: 'kore',
+    label: 'Studio Narrator',
+    description: 'Poised, intimate voiceover',
+    geminiVoice: 'Kore',
+    elevenLabsDefaultVoiceId: 'JBFqnCBsd6RMkjVDRZzb',
+    stylePrompt:
+      'Poised, calm, intimate studio voiceover narrator for a luxury product presentation. Measured cadence, crisp articulation without sounding stiff, genuine human nuance.',
+  },
+};
+
+interface CachedNarration {
+  buffer: Buffer;
+  mimeType: string;
+  provider: 'elevenlabs' | 'gemini-tts';
+  model: string;
+  voice: string;
+}
+
+const MAX_CACHE_ENTRIES = 48;
+const narrationCache = new Map<string, CachedNarration>();
+
+function setCachedNarration(key: string, value: CachedNarration) {
+  if (narrationCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = narrationCache.keys().next().value;
+    if (oldestKey) narrationCache.delete(oldestKey);
+  }
+  narrationCache.set(key, value);
 }
 
 const ALLOWED_UPLOAD_MIME_TYPES = new Set([
@@ -45,13 +131,13 @@ function extractErrorMessage(err: unknown): { status: number; message: string } 
     if (msg.includes('RESOURCE_EXHAUSTED') || anyErr.status === 429) {
       return {
         status: 429,
-        message: 'Gemini API quota reached. Please check billing or quota limits in Settings > Secrets.',
+        message: 'Studio voice quota reached. Please wait a moment and try again.',
       };
     }
     if (msg.includes('PERMISSION_DENIED') || msg.includes('API_KEY_INVALID') || anyErr.status === 403) {
       return {
         status: 403,
-        message: 'Invalid or unauthorized Gemini API key. Please verify GEMINI_API_KEY in Settings > Secrets.',
+        message: 'Invalid or unauthorized API key. Please verify your secrets in Settings > Secrets.',
       };
     }
     return { status: anyErr.status && anyErr.status >= 400 && anyErr.status < 600 ? anyErr.status : 500, message: msg };
@@ -60,11 +146,185 @@ function extractErrorMessage(err: unknown): { status: number; message: string } 
 }
 
 app.get('/api/health', (_req, res) => {
+  const hasGemini = Boolean(getGeminiApiKey());
+  const hasElevenLabs = Boolean(getElevenLabsApiKey());
   res.json({
     ok: true,
-    geminiConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY'),
+    geminiConfigured: hasGemini,
     model: 'gemini-helium',
+    elevenLabsConfigured: hasElevenLabs,
+    studioTtsConfigured: hasElevenLabs || hasGemini,
+    ttsProvider: hasElevenLabs ? 'elevenlabs' : hasGemini ? 'gemini-tts' : 'none',
+    ttsModel: hasElevenLabs ? 'eleven_multilingual_v2' : 'gemini-3.8-flash-tts',
   });
+});
+
+// Studio-quality human voice narration via ElevenLabs (if ELEVENLABS_API_KEY is set) or Gemini 3.8 Flash TTS
+app.post('/api/narrate', async (req, res) => {
+  const { text, voice } = req.body ?? {};
+  if (typeof text !== 'string' || !text.trim()) {
+    res.status(400).json({ error: 'Narration text is required.' });
+    return;
+  }
+
+  const cleanedText = text.trim();
+  if (cleanedText.length > 2500) {
+    res.status(400).json({ error: 'Narration text must be under 2,500 characters.' });
+    return;
+  }
+
+  const voiceKey: StudioVoicePreset['id'] =
+    voice === 'zephyr' || voice === 'kore' || voice === 'charon' ? voice : 'charon';
+  const preset = STUDIO_VOICES[voiceKey];
+
+  const elevenApiKey = getElevenLabsApiKey();
+  const provider: 'elevenlabs' | 'gemini-tts' | 'none' = elevenApiKey
+    ? 'elevenlabs'
+    : audioAi
+    ? 'gemini-tts'
+    : 'none';
+
+  if (provider === 'none') {
+    res.status(503).json({
+      error: 'No studio voice key is configured on the server. Add ELEVENLABS_API_KEY or GEMINI_API_KEY in Settings > Secrets.',
+    });
+    return;
+  }
+
+  const textHash = crypto.createHash('sha256').update(cleanedText).digest('hex').slice(0, 24);
+  const envElevenVoice = process.env.ELEVENLABS_VOICE_ID?.trim();
+  const cacheKey = `${provider}:${voiceKey}:${provider === 'elevenlabs' ? envElevenVoice || preset.elevenLabsDefaultVoiceId : preset.geminiVoice}:${textHash}`;
+
+  const cached = narrationCache.get(cacheKey);
+  if (cached) {
+    res.setHeader('Content-Type', cached.mimeType);
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('X-TTS-Provider', cached.provider);
+    res.setHeader('X-TTS-Model', cached.model);
+    res.setHeader('X-TTS-Voice', cached.voice);
+    res.setHeader('X-TTS-Cache', 'hit');
+    res.send(cached.buffer);
+    return;
+  }
+
+  try {
+    if (provider === 'elevenlabs' && elevenApiKey) {
+      const targetVoiceId = envElevenVoice || preset.elevenLabsDefaultVoiceId;
+      const response = await fetch(
+        `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(targetVoiceId)}`,
+        {
+          method: 'POST',
+          headers: {
+            'xi-api-key': elevenApiKey,
+            'Content-Type': 'application/json',
+            Accept: 'audio/mpeg',
+          },
+          body: JSON.stringify({
+            text: cleanedText,
+            model_id: 'eleven_multilingual_v2',
+            voice_settings: {
+              stability: 0.44,
+              similarity_boost: 0.78,
+              style: 0.28,
+              use_speaker_boost: true,
+            },
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        const errBody = await response.text().catch(() => '');
+        const msg =
+          response.status === 401
+            ? 'ElevenLabs API key was rejected. Check ELEVENLABS_API_KEY in Settings > Secrets.'
+            : `ElevenLabs synthesis failed (${response.status}): ${errBody.slice(0, 240)}`;
+        res.status(response.status === 401 ? 401 : 502).json({ error: msg });
+        return;
+      }
+
+      const arrayBuffer = await response.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+      if (!buffer.length) {
+        res.status(502).json({ error: 'ElevenLabs returned empty audio.' });
+        return;
+      }
+
+      const entry: CachedNarration = {
+        buffer,
+        mimeType: 'audio/mpeg',
+        provider: 'elevenlabs',
+        model: 'eleven_multilingual_v2',
+        voice: preset.id,
+      };
+      setCachedNarration(cacheKey, entry);
+
+      res.setHeader('Content-Type', entry.mimeType);
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.setHeader('X-TTS-Provider', entry.provider);
+      res.setHeader('X-TTS-Model', entry.model);
+      res.setHeader('X-TTS-Voice', entry.voice);
+      res.setHeader('X-TTS-Cache', 'miss');
+      res.send(entry.buffer);
+      return;
+    }
+
+    // Default built-in studio narration using Gemini 3.8 Flash TTS on v1beta
+    const ttsModel = 'gemini-3.8-flash-tts';
+    const interaction = await audioAi!.interactions.create({
+      model: ttsModel,
+      input: [
+        {
+          type: 'text',
+          text: cleanedText,
+          annotations: [
+            {
+              type: 'speech_metadata',
+              style: preset.stylePrompt,
+            },
+          ],
+        },
+      ],
+      response_format: { type: 'audio' },
+      generation_config: {
+        speech_config: [
+          {
+            language: 'en-US',
+            voice: preset.geminiVoice,
+          },
+        ],
+      },
+      store: false,
+    });
+
+    const audio = interaction.output_audio;
+    if (!audio?.data) {
+      res.status(502).json({ error: 'Studio voice model returned no audio output.' });
+      return;
+    }
+
+    // Unary Gemini 3.8 TTS returns a complete WAV file (RIFF header, 24kHz, mono, 16-bit)
+    const wavBuffer = Buffer.from(audio.data, 'base64');
+    const entry: CachedNarration = {
+      buffer: wavBuffer,
+      mimeType: 'audio/wav',
+      provider: 'gemini-tts',
+      model: ttsModel,
+      voice: preset.id,
+    };
+    setCachedNarration(cacheKey, entry);
+
+    res.setHeader('Content-Type', entry.mimeType);
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('X-TTS-Provider', entry.provider);
+    res.setHeader('X-TTS-Model', entry.model);
+    res.setHeader('X-TTS-Voice', entry.voice);
+    res.setHeader('X-TTS-Cache', 'miss');
+    res.send(entry.buffer);
+  } catch (err) {
+    const parsed = extractErrorMessage(err);
+    console.error('Studio narration error:', parsed.message);
+    res.status(parsed.status).json({ error: parsed.message });
+  }
 });
 
 // High-reasoning demand cluster analysis powered by gemini-helium (free-tier compatible)

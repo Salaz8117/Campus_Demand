@@ -1,5 +1,6 @@
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LabProvider, useLab } from './context/LabContext';
+import { NarrationProvider } from './context/NarrationContext';
 import { LandingPage } from './components/LandingPage';
 import { DashboardShell } from './components/dashboards/DashboardShell';
 import { ToastStack } from './components/ToastStack';
@@ -13,8 +14,10 @@ export default function App() {
   return (
     <ErrorBoundary>
       <LabProvider>
-        <AppRouter />
-        <ToastStack />
+        <NarrationProvider>
+          <AppRouter />
+          <ToastStack />
+        </NarrationProvider>
       </LabProvider>
     </ErrorBoundary>
   );

@@ -12,12 +12,12 @@ export function KpiCard({
   hint: string;
 }) {
   return (
-    <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 flex flex-col justify-between">
-      <div className="text-xs font-medium text-[#5E6673]">{label}</div>
-      <div className="font-display font-bold text-3xl tracking-tight text-[#14171D] tabular-nums mt-2 mb-1">
+    <div className="bg-white border border-[#DDD4C2] rounded-xl p-5 flex flex-col justify-between">
+      <div className="font-mono text-[10.5px] uppercase tracking-[0.07em] text-[#5E574C]">{label}</div>
+      <div className="font-display font-normal text-4xl tracking-[-0.03em] text-[#11100E] tabular-nums mt-2 mb-1">
         {value}
       </div>
-      <div className="text-xs text-[#858D99] leading-relaxed">{hint}</div>
+      <div className="text-xs text-[#7A7265] leading-relaxed">{hint}</div>
     </div>
   );
 }
@@ -30,11 +30,11 @@ export function StatusText({
   tone?: 'orange' | 'green' | 'blue' | 'red' | 'neutral';
 }) {
   const colorMap: Record<string, string> = {
-    orange: 'text-[#C24910]',
-    green: 'text-[#16845B]',
-    blue: 'text-[#2C5BA8]',
-    red: 'text-[#B93835]',
-    neutral: 'text-[#5E6673]',
+    orange: 'text-[#8c4f10]',
+    green: 'text-[#D95F24]',
+    blue: 'text-[#1e4d6b]',
+    red: 'text-[#9E2D2A]',
+    neutral: 'text-[#5E574C]',
   };
   return (
     <span className={`text-xs font-semibold ${colorMap[tone]} whitespace-nowrap`}>
@@ -55,14 +55,14 @@ export function BarChart({ data }: { data: [string, number][] }) {
           key={label}
           className="grid grid-cols-[120px_1fr_36px] sm:grid-cols-[140px_1fr_40px] gap-3 items-center text-xs"
         >
-          <span className="text-[#4B5563] truncate font-medium">{label}</span>
-          <div className="h-2.5 rounded-full bg-[#F0F1F4] overflow-hidden">
+          <span className="text-[#5E574C] truncate font-medium">{label}</span>
+          <div className="h-2.5 rounded-full bg-[#EAE2D3] overflow-hidden">
             <div
-              className="h-full rounded-full bg-[#F36B24] transition-[width] duration-300"
+              className="h-full rounded-full bg-[#D95F24] transition-[width] duration-300"
               style={{ width: `${Math.max(val > 0 ? 4 : 0, (val / max) * 100)}%` }}
             />
           </div>
-          <span className="text-right font-mono tabular-nums font-semibold text-[#14171D]">
+          <span className="text-right font-mono tabular-nums font-semibold text-[#11100E]">
             {val}
           </span>
         </div>
@@ -92,13 +92,13 @@ export function ScoreBreakdown({
   const priorityTone = s.D >= 70 ? 'green' : s.D >= 40 ? 'orange' : 'neutral';
 
   return (
-    <div className="mt-4 pt-4 border-t border-dashed border-[#E5E7EB]">
+    <div className="mt-4 pt-4 border-t border-dashed border-[#DDD4C2]">
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
         <div>
-          <p className="text-xs text-[#5E6673]">
+          <p className="font-mono text-[10.5px] text-[#5E574C]">
             Demand score (D = 0.30V + 0.25R + 0.20W + 0.15G + 0.10F)
           </p>
-          <p className="font-display font-bold text-3xl text-[#F36B24] tabular-nums mt-0.5">
+          <p className="font-display font-normal text-4xl text-[#D95F24] tabular-nums mt-0.5">
             {s.D}
           </p>
         </div>
@@ -110,21 +110,21 @@ export function ScoreBreakdown({
             key={label}
             className="grid grid-cols-[130px_34px_1fr_32px] gap-2 items-center text-xs"
           >
-            <span className="text-[#5E6673] font-medium truncate">{label}</span>
-            <span className="text-[#858D99] font-mono tabular-nums">{weight}</span>
-            <div className="h-1.5 rounded-full bg-[#F0F1F4] overflow-hidden">
+            <span className="text-[#5E574C] font-medium truncate">{label}</span>
+            <span className="text-[#7A7265] font-mono tabular-nums">{weight}</span>
+            <div className="h-1.5 rounded-full bg-[#EAE2D3] overflow-hidden">
               <div
-                className="h-full rounded-full bg-[#F36B24]"
+                className="h-full rounded-full bg-[#D95F24]"
                 style={{ width: `${val}%` }}
               />
             </div>
-            <span className="text-right font-mono tabular-nums font-semibold text-[#14171D]">
+            <span className="text-right font-mono tabular-nums font-semibold text-[#11100E]">
               {val}
             </span>
           </div>
         ))}
       </div>
-      <p className="text-[11px] text-[#858D99] mt-2.5">
+      <p className="text-[11px] text-[#7A7265] mt-2.5">
         *R is a request-count proxy, not verified unique-student repetition. F remains neutral until a restaurant validates cost and kitchen capacity.
       </p>
     </div>
@@ -157,12 +157,12 @@ export function ClusterRow({
       : 'No match found';
 
   return (
-    <div className="flex items-start justify-between gap-4 py-4 border-b border-[#EFEFF1] last:border-b-0">
+    <div className="flex items-start justify-between gap-4 py-4 border-b border-[#EAE2D3] last:border-b-0">
       <div className="min-w-0 flex-1">
-        <div className="font-display font-semibold text-[15px] text-[#14171D] leading-snug">
+        <div className="font-display font-normal text-[17px] text-[#11100E] leading-snug">
           {cluster.food} · {cluster.meal}
         </div>
-        <div className="text-xs text-[#5E6673] mt-1 leading-relaxed">
+        <div className="text-xs text-[#5E574C] mt-1 leading-relaxed">
           {cluster.cuisine}
           {cluster.diet !== 'No preference' ? ` · ${cluster.diet}` : ''}
           {' · '}
@@ -177,20 +177,20 @@ export function ClusterRow({
           <StatusText text={gapShort} tone={gapTone} />
           {showScore && (
             <>
-              <span className="text-[#D1D5DB]" aria-hidden="true">
+              <span className="text-[#DDD4C2]" aria-hidden="true">
                 ·
               </span>
-              <span className="text-[#14171D] font-medium tabular-nums">
+              <span className="text-[#11100E] font-medium tabular-nums">
                 Score {s.D}
               </span>
             </>
           )}
           {tags.length > 0 && (
             <>
-              <span className="text-[#D1D5DB]" aria-hidden="true">
+              <span className="text-[#DDD4C2]" aria-hidden="true">
                 ·
               </span>
-              <span className="text-[#2C5BA8]">{tags.join(' / ')}</span>
+              <span className="text-[#1e4d6b]">{tags.join(' / ')}</span>
             </>
           )}
         </div>
@@ -202,15 +202,15 @@ export function ClusterRow({
         aria-pressed={voted}
         className={`shrink-0 min-w-[78px] px-3 py-2 rounded-lg border text-center transition-colors cursor-pointer ${
           voted
-            ? 'bg-[#FFF1E8] border-[#FCD5BE] text-[#C24910]'
-            : 'bg-[#F7F7F5] border-[#E5E7EB] text-[#4B5563] hover:border-[#F36B24] hover:text-[#C24910]'
+            ? 'bg-[#D95F24] border-[#D95F24] text-[#F5F1E8]'
+            : 'bg-[#F5F1E8] border-[#DDD4C2] text-[#5E574C] hover:border-[#D95F24] hover:text-[#11100E]'
         }`}
       >
-        <div className="text-sm font-bold leading-none tabular-nums">
+        <div className="text-sm font-bold leading-none tabular-nums font-mono">
           {voted ? '▲ ' : '△ '}
           {cluster.interest}
         </div>
-        <div className="text-[11px] mt-1 font-medium">
+        <div className="text-[10.5px] mt-1 font-medium">
           {voted ? 'Voted' : 'Signal'}
         </div>
       </button>
@@ -222,13 +222,13 @@ export function ExperimentCard({ experiment }: { experiment: MenuExperiment }) {
   const m = experiment.status === 'completed' ? experiment.metrics : experiment.live;
 
   return (
-    <div className="bg-white border border-[#E5E7EB] rounded-xl p-5">
+    <div className="bg-white border border-[#DDD4C2] rounded-xl p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h4 className="font-display font-semibold text-[15px] text-[#14171D]">
+          <h4 className="font-display font-normal text-[18px] text-[#11100E]">
             {experiment.name}
           </h4>
-          <p className="text-xs text-[#5E6673] mt-0.5 tabular-nums">
+          <p className="text-xs text-[#5E574C] mt-0.5 tabular-nums">
             {experiment.restaurant} · target {formatINR(experiment.price)}
           </p>
         </div>
@@ -242,54 +242,54 @@ export function ExperimentCard({ experiment }: { experiment: MenuExperiment }) {
         />
       </div>
 
-      <p className="text-xs text-[#858D99] mt-2">Target: {experiment.target}</p>
+      <p className="text-xs text-[#7A7265] mt-2">Target: {experiment.target}</p>
 
       {m && (
-        <div className="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-[#EFEFF1]">
+        <div className="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-[#EAE2D3]">
           <div>
-            <div className="font-mono font-semibold text-lg text-[#14171D] tabular-nums">
+            <div className="font-mono font-semibold text-lg text-[#11100E] tabular-nums">
               {m.orders}
             </div>
-            <div className="text-[11px] text-[#858D99]">Orders (sim)</div>
+            <div className="text-[11px] text-[#7A7265]">Orders (sim)</div>
           </div>
           <div>
-            <div className="font-mono font-semibold text-lg text-[#14171D] tabular-nums">
+            <div className="font-mono font-semibold text-lg text-[#11100E] tabular-nums">
               {m.conversion != null ? `${m.conversion}%` : '—'}
             </div>
-            <div className="text-[11px] text-[#858D99]">Conversion</div>
+            <div className="text-[11px] text-[#7A7265]">Conversion</div>
           </div>
           <div>
-            <div className="font-mono font-semibold text-lg text-[#14171D] tabular-nums">
+            <div className="font-mono font-semibold text-lg text-[#11100E] tabular-nums">
               {m.repeat != null ? `${m.repeat}%` : '—'}
             </div>
-            <div className="text-[11px] text-[#858D99]">Repeat rate</div>
+            <div className="text-[11px] text-[#7A7265]">Repeat rate</div>
           </div>
           {experiment.status === 'completed' && (
             <>
               <div>
-                <div className="font-mono font-semibold text-base text-[#14171D] tabular-nums">
+                <div className="font-mono font-semibold text-base text-[#11100E] tabular-nums">
                   {m.rating}
                 </div>
-                <div className="text-[11px] text-[#858D99]">Avg rating</div>
+                <div className="text-[11px] text-[#7A7265]">Avg rating</div>
               </div>
               <div>
-                <div className="font-mono font-semibold text-base text-[#14171D] tabular-nums">
+                <div className="font-mono font-semibold text-base text-[#11100E] tabular-nums">
                   {m.contribution != null ? formatINR(m.contribution) : '—'}
                 </div>
-                <div className="text-[11px] text-[#858D99]">Contrib/order</div>
+                <div className="text-[11px] text-[#7A7265]">Contrib/order</div>
               </div>
               <div>
-                <div className="font-mono font-semibold text-base text-[#14171D] tabular-nums">
+                <div className="font-mono font-semibold text-base text-[#11100E] tabular-nums">
                   {formatINR(m.orders * experiment.price)}
                 </div>
-                <div className="text-[11px] text-[#858D99]">GOV (sim)</div>
+                <div className="text-[11px] text-[#7A7265]">GOV (sim)</div>
               </div>
             </>
           )}
         </div>
       )}
 
-      <p className="text-[11px] text-[#858D99] mt-3">
+      <p className="text-[11px] text-[#7A7265] mt-3">
         Simulated demonstration metrics — not live Swiggy transactions.
       </p>
     </div>
@@ -307,8 +307,8 @@ export function HonestyNotice({
     <div
       className={`rounded-xl px-4 py-3 text-xs leading-relaxed border ${
         tone === 'info'
-          ? 'bg-[#EDF3FC] border-[#D3E2F8] text-[#2C5BA8]'
-          : 'bg-[#FFF7F1] border-[#FCDFC9] text-[#8F4A23]'
+          ? 'bg-[#eef4f6] border-[#c7dbe1] text-[#1e4d6b]'
+          : 'bg-[#EAE2D3] border-[#D6CCB8] text-[#11100E]'
       }`}
     >
       {children}

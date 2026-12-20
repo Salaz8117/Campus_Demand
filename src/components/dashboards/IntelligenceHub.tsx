@@ -161,15 +161,15 @@ export function IntelligenceHub() {
   return (
     <div className="space-y-6">
       {/* Document & File Analyzer */}
-      <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
+      <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <h3 className="font-display font-semibold text-base text-[#14171D] flex items-center gap-2">
-            <FileText className="w-4 h-4 text-[#F36B24]" />
+          <h3 className="font-display font-normal text-base text-[#11100E] flex items-center gap-2">
+            <FileText className="w-4 h-4 text-[#D95F24]" />
             Document &amp; file analysis
           </h3>
           <StatusText text="Powered by Gemini Helium (server-side)" tone="blue" />
         </div>
-        <p className="text-xs text-[#5E6673] leading-relaxed mb-5">
+        <p className="text-xs text-[#5E574C] leading-relaxed mb-5">
           Upload campus menus, student survey spreadsheets, interview notes, or slide decks (.pdf, .docx, .xlsx, .pptx, .csv, .txt) to summarize key points, extract structured data, and answer grounded questions.
         </p>
 
@@ -181,7 +181,7 @@ export function IntelligenceHub() {
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click();
             }}
-            className="border border-dashed border-[#D1D5DB] hover:border-[#F36B24] rounded-xl p-6 text-center bg-[#FAFAFB] cursor-pointer transition-colors"
+            className="border border-dashed border-[#DDD4C2] hover:border-[#D95F24] rounded-xl p-6 text-center bg-[#FAFAFB] cursor-pointer transition-colors"
           >
             <input
               ref={fileInputRef}
@@ -194,11 +194,11 @@ export function IntelligenceHub() {
                 setDocError(null);
               }}
             />
-            <FileUp className="w-6 h-6 text-[#5E6673] mx-auto mb-2" />
-            <div className="text-sm font-medium text-[#14171D]">
+            <FileUp className="w-6 h-6 text-[#5E574C] mx-auto mb-2" />
+            <div className="text-sm font-medium text-[#11100E]">
               {selectedFile ? selectedFile.name : 'Click to upload a document'}
             </div>
-            <div className="text-xs text-[#858D99] mt-1">
+            <div className="text-xs text-[#7A7265] mt-1">
               {selectedFile
                 ? `${Math.max(1, Math.round(selectedFile.size / 1024))} KB · Ready to analyze`
                 : 'PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), CSV, JSON, or TXT (up to ~15 MB)'}
@@ -206,21 +206,21 @@ export function IntelligenceHub() {
           </div>
 
           <label className="block">
-            <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+            <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
               Question or extraction instruction
             </span>
             <textarea
               rows={2}
               value={docQuestion}
               onChange={(e) => setDocQuestion(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm border border-[#E5E7EB] rounded-lg focus:border-[#F36B24] outline-none resize-y"
+              className="w-full px-3.5 py-2.5 text-sm border border-[#DDD4C2] rounded-lg focus:border-[#D95F24] outline-none resize-y"
             />
           </label>
 
           <button
             type="submit"
             disabled={docLoading || !selectedFile}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-[#F36B24] text-white rounded-lg hover:bg-[#DC5A17] disabled:opacity-50 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-[#D95F24] text-white rounded-lg hover:bg-[#11100E] disabled:opacity-50 transition-colors cursor-pointer"
           >
             {docLoading && <Loader2 className="w-4 h-4 animate-spin" />}
             {docLoading ? 'Analyzing file...' : 'Analyze document'}
@@ -228,15 +228,15 @@ export function IntelligenceHub() {
         </form>
 
         {docError && (
-          <div className="mt-4 rounded-xl border border-[#F5C6C6] bg-[#FCECEC] text-[#B93835] px-4 py-3 text-sm">
+          <div className="mt-4 rounded-xl border border-[#F5C6C6] bg-[#FCECEC] text-[#9E2D2A] px-4 py-3 text-sm">
             {docError}
           </div>
         )}
 
         {docResult && (
-          <div className="mt-6 pt-6 border-t border-[#EFEFF1] space-y-5">
+          <div className="mt-6 pt-6 border-t border-[#EAE2D3] space-y-5">
             <div>
-              <h4 className="font-display font-semibold text-sm text-[#14171D] mb-1.5">
+              <h4 className="font-display font-normal text-sm text-[#11100E] mb-1.5">
                 Executive summary
               </h4>
               <p className="text-sm text-[#374151] leading-relaxed">{docResult.summary}</p>
@@ -244,7 +244,7 @@ export function IntelligenceHub() {
 
             {docResult.keyPoints?.length > 0 && (
               <div>
-                <h4 className="font-display font-semibold text-sm text-[#14171D] mb-1.5">
+                <h4 className="font-display font-normal text-sm text-[#11100E] mb-1.5">
                   Key findings
                 </h4>
                 <ul className="list-disc pl-5 space-y-1.5 text-sm text-[#374151]">
@@ -257,18 +257,18 @@ export function IntelligenceHub() {
 
             {docResult.extractedItems?.length > 0 && (
               <div>
-                <h4 className="font-display font-semibold text-sm text-[#14171D] mb-2">
+                <h4 className="font-display font-normal text-sm text-[#11100E] mb-2">
                   Extracted structured data
                 </h4>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-sm">
-                    <tbody className="divide-y divide-[#EFEFF1]">
+                    <tbody className="divide-y divide-[#EAE2D3]">
                       {docResult.extractedItems.map((it, i) => (
                         <tr key={i}>
-                          <td className="py-2 pr-4 font-medium text-[#5E6673] w-1/3">
+                          <td className="py-2 pr-4 font-medium text-[#5E574C] w-1/3">
                             {it.label}
                           </td>
-                          <td className="py-2 text-[#14171D]">{it.value}</td>
+                          <td className="py-2 text-[#11100E]">{it.value}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -278,7 +278,7 @@ export function IntelligenceHub() {
             )}
 
             <div>
-              <h4 className="font-display font-semibold text-sm text-[#14171D] mb-1.5">
+              <h4 className="font-display font-normal text-sm text-[#11100E] mb-1.5">
                 Answer to your question
               </h4>
               <p className="text-sm text-[#374151] leading-relaxed whitespace-pre-wrap">
@@ -287,7 +287,7 @@ export function IntelligenceHub() {
             </div>
 
             {docResult.limitations && (
-              <p className="text-xs text-[#858D99]">
+              <p className="text-xs text-[#7A7265]">
                 Document limitations: {docResult.limitations}
               </p>
             )}
@@ -296,15 +296,15 @@ export function IntelligenceHub() {
       </div>
 
       {/* High-Thinking Demand Strategy Analyzer */}
-      <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
+      <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <h3 className="font-display font-semibold text-base text-[#14171D] flex items-center gap-2">
-            <BrainCircuit className="w-4 h-4 text-[#F36B24]" />
+          <h3 className="font-display font-normal text-base text-[#11100E] flex items-center gap-2">
+            <BrainCircuit className="w-4 h-4 text-[#D95F24]" />
             High-thinking demand analysis
           </h3>
           <StatusText text="Gemini Helium · high reasoning" tone="blue" />
         </div>
-        <p className="text-xs text-[#5E6673] leading-relaxed mb-5">
+        <p className="text-xs text-[#5E574C] leading-relaxed mb-5">
           Ask complex prioritization, menu-pricing, or pilot-design questions grounded in your current demand clusters and experiment metrics.
         </p>
 
@@ -313,12 +313,12 @@ export function IntelligenceHub() {
             rows={3}
             value={strategyPrompt}
             onChange={(e) => setStrategyPrompt(e.target.value)}
-            className="w-full px-3.5 py-2.5 text-sm border border-[#E5E7EB] rounded-lg focus:border-[#F36B24] outline-none resize-y"
+            className="w-full px-3.5 py-2.5 text-sm border border-[#DDD4C2] rounded-lg focus:border-[#D95F24] outline-none resize-y"
           />
           <button
             type="submit"
             disabled={strategyLoading || !strategyPrompt.trim()}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-[#14171D] text-white rounded-lg hover:bg-[#2A303C] disabled:opacity-50 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-[#11100E] text-white rounded-lg hover:bg-[#24211C] disabled:opacity-50 transition-colors cursor-pointer"
           >
             {strategyLoading && <Loader2 className="w-4 h-4 animate-spin" />}
             {strategyLoading ? 'Thinking...' : 'Run demand analysis'}
@@ -326,13 +326,13 @@ export function IntelligenceHub() {
         </form>
 
         {strategyError && (
-          <div className="mt-4 rounded-xl border border-[#F5C6C6] bg-[#FCECEC] text-[#B93835] px-4 py-3 text-sm">
+          <div className="mt-4 rounded-xl border border-[#F5C6C6] bg-[#FCECEC] text-[#9E2D2A] px-4 py-3 text-sm">
             {strategyError}
           </div>
         )}
 
         {strategyText && (
-          <div className="mt-6 pt-6 border-t border-[#EFEFF1]">
+          <div className="mt-6 pt-6 border-t border-[#EAE2D3]">
             <div className="text-sm text-[#1F2937] leading-relaxed whitespace-pre-wrap">
               {strategyText}
             </div>

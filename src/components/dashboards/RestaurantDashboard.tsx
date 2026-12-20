@@ -84,14 +84,14 @@ export function RestaurantDashboard() {
   if (page === 'opps') {
     return (
       <div className="space-y-5">
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
+        <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <h3 className="font-display font-semibold text-base text-[#14171D]">
+            <h3 className="font-display font-normal text-base text-[#11100E]">
               Demand opportunities around your service area
             </h3>
             <StatusText text="Rule-based scoring · demo" tone="orange" />
           </div>
-          <p className="text-xs text-[#5E6673] leading-relaxed mb-6">
+          <p className="text-xs text-[#5E574C] leading-relaxed mb-6">
             Aggregated demo clusters scored with synthetic interest, browser-local votes, stated willingness, and the limited demo menu subset. Feasibility stays neutral until operators validate kitchen costs.
           </p>
 
@@ -107,15 +107,15 @@ export function RestaurantDashboard() {
               return (
                 <div
                   key={c.key}
-                  className="border border-[#E5E7EB] rounded-xl p-5 bg-[#FAFAFB]"
+                  className="border border-[#DDD4C2] rounded-xl p-5 bg-[#FAFAFB]"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <h4 className="font-display font-semibold text-base text-[#14171D]">
+                      <h4 className="font-display font-normal text-base text-[#11100E]">
                         {c.food} · {c.cuisine} · {c.meal}
                         {c.diet !== 'No preference' ? ` · ${c.diet}` : ''}
                       </h4>
-                      <p className="text-xs text-[#5E6673] mt-1 tabular-nums">
+                      <p className="text-xs text-[#5E574C] mt-1 tabular-nums">
                         {c.count} signal(s) · interest {c.interest} ·{' '}
                         {formatINR(c.min)}–{formatINR(c.max)} · {c.time} · {c.zone}
                       </p>
@@ -123,7 +123,7 @@ export function RestaurantDashboard() {
                     <button
                       type="button"
                       onClick={() => proposeExperiment(c.key)}
-                      className="px-4 py-2 text-xs font-semibold bg-[#F36B24] text-white rounded-lg hover:bg-[#DC5A17] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="px-4 py-2 text-xs font-semibold bg-[#D95F24] text-white rounded-lg hover:bg-[#11100E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       Build experiment
                     </button>
@@ -135,8 +135,8 @@ export function RestaurantDashboard() {
                     <StatusText text={g.label} tone={tone} />
                     {g.matches.length > 0 && (
                       <>
-                        <span className="text-[#D1D5DB]">·</span>
-                        <span className="text-[#5E6673]">
+                        <span className="text-[#DDD4C2]">·</span>
+                        <span className="text-[#5E574C]">
                           Closest:{' '}
                           {g.matches
                             .slice(0, 2)
@@ -159,9 +159,9 @@ export function RestaurantDashboard() {
     return (
       <div className="space-y-6">
         <div className="grid lg:grid-cols-[1.05fr_1fr] gap-6">
-          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
+          <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-              <h3 className="font-display font-semibold text-base text-[#14171D]">
+              <h3 className="font-display font-normal text-base text-[#11100E]">
                 Create a menu experiment
               </h3>
               <StatusText text="Simulated launch" tone="orange" />
@@ -170,7 +170,7 @@ export function RestaurantDashboard() {
             <form onSubmit={(e) => void handleCreate(e)} className="space-y-4">
               <div className="grid sm:grid-cols-2 gap-4">
                 <label className="block sm:col-span-2">
-                  <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+                  <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                     Experiment name
                   </span>
                   <input
@@ -180,18 +180,18 @@ export function RestaurantDashboard() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Campus North Indian Dinner Combo"
-                    className="w-full px-3.5 py-2.5 text-sm border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none"
+                    className="w-full px-3.5 py-2.5 text-sm border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none"
                   />
                 </label>
 
                 <label className="block sm:col-span-2">
-                  <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+                  <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                     Restaurant partner
                   </span>
                   <select
                     value={restaurant}
                     onChange={(e) => setRestaurant(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none"
+                    className="w-full px-3.5 py-2.5 text-sm border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none"
                   >
                     {restaurants.map((r) => (
                       <option key={r} value={r}>
@@ -202,7 +202,7 @@ export function RestaurantDashboard() {
                 </label>
 
                 <label className="block">
-                  <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+                  <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                     Target price (₹)
                   </span>
                   <input
@@ -212,12 +212,12 @@ export function RestaurantDashboard() {
                     required
                     value={price}
                     onChange={(e) => setPrice(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none"
+                    className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none"
                   />
                 </label>
 
                 <label className="block">
-                  <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+                  <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                     Test window (days)
                   </span>
                   <input
@@ -227,18 +227,18 @@ export function RestaurantDashboard() {
                     required
                     value={days}
                     onChange={(e) => setDays(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none"
+                    className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none"
                   />
                 </label>
 
                 <label className="block">
-                  <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+                  <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                     Target cuisine
                   </span>
                   <select
                     value={cuisine}
                     onChange={(e) => setCuisine(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none"
+                    className="w-full px-3.5 py-2.5 text-sm border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none"
                   >
                     {uniqueCuisines.map((c) => (
                       <option key={c} value={c}>
@@ -249,13 +249,13 @@ export function RestaurantDashboard() {
                 </label>
 
                 <label className="block">
-                  <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+                  <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                     Meal period
                   </span>
                   <select
                     value={meal}
                     onChange={(e) => setMeal(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm border border-[#E5E7EB] rounded-lg bg-white text-[#14171D] focus:border-[#F36B24] outline-none"
+                    className="w-full px-3.5 py-2.5 text-sm border border-[#DDD4C2] rounded-lg bg-white text-[#11100E] focus:border-[#D95F24] outline-none"
                   >
                     {MEALS.map((m) => (
                       <option key={m} value={m}>
@@ -267,7 +267,7 @@ export function RestaurantDashboard() {
               </div>
 
               {zone && (
-                <p className="text-xs text-[#2C5BA8]">
+                <p className="text-xs text-[#1e4d6b]">
                   Pre-filled from opportunity zone: {zone}
                 </p>
               )}
@@ -275,7 +275,7 @@ export function RestaurantDashboard() {
               <button
                 type="submit"
                 disabled={launching}
-                className="w-full sm:w-auto px-5 py-2.5 text-sm font-semibold bg-[#F36B24] text-white rounded-lg hover:bg-[#DC5A17] disabled:opacity-60 transition-colors cursor-pointer"
+                className="w-full sm:w-auto px-5 py-2.5 text-sm font-semibold bg-[#D95F24] text-white rounded-lg hover:bg-[#11100E] disabled:opacity-60 transition-colors cursor-pointer"
               >
                 {launching ? 'Launching...' : 'Launch simulated experiment'}
               </button>
@@ -290,7 +290,7 @@ export function RestaurantDashboard() {
 
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display font-semibold text-base text-[#14171D]">
+              <h3 className="font-display font-normal text-base text-[#11100E]">
                 Your experiments ({db.experiments.length})
               </h3>
               <StatusText text="All results simulated" tone="orange" />
@@ -301,22 +301,22 @@ export function RestaurantDashboard() {
           </div>
         </div>
 
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
-          <h3 className="font-display font-semibold text-base text-[#14171D] mb-3">
+        <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6">
+          <h3 className="font-display font-normal text-base text-[#11100E] mb-3">
             How to read these numbers
           </h3>
-          <ul className="space-y-2 text-sm text-[#5E6673] list-disc pl-5">
+          <ul className="space-y-2 text-sm text-[#5E574C] list-disc pl-5">
             <li>
-              <strong className="text-[#14171D]">Orders</strong> are simulated order counts for the test window, not Swiggy transactions.
+              <strong className="text-[#11100E]">Orders</strong> are simulated order counts for the test window, not Swiggy transactions.
             </li>
             <li>
-              <strong className="text-[#14171D]">Conversion</strong> equals simulated order volume divided by simulated discovery exposure.
+              <strong className="text-[#11100E]">Conversion</strong> equals simulated order volume divided by simulated discovery exposure.
             </li>
             <li>
-              <strong className="text-[#14171D]">Repeat purchases</strong> only populate once the experiment window completes.
+              <strong className="text-[#11100E]">Repeat purchases</strong> only populate once the experiment window completes.
             </li>
             <li>
-              <strong className="text-[#14171D]">Contribution/order</strong> assumes a 22% contribution margin — replace with actual ingredient and packaging costs before operational decisions.
+              <strong className="text-[#11100E]">Contribution/order</strong> assumes a 22% contribution margin — replace with actual ingredient and packaging costs before operational decisions.
             </li>
           </ul>
         </div>
@@ -327,9 +327,9 @@ export function RestaurantDashboard() {
   // Analytics view
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
+      <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-          <h3 className="font-display font-semibold text-base text-[#14171D]">
+          <h3 className="font-display font-normal text-base text-[#11100E]">
             Demand analytics around your area
           </h3>
           <StatusText text="Aggregate only" tone="blue" />
@@ -337,25 +337,25 @@ export function RestaurantDashboard() {
 
         <div className="grid md:grid-cols-2 gap-8">
           <div>
-            <h4 className="font-display font-semibold text-sm text-[#14171D] mb-4">
+            <h4 className="font-display font-normal text-sm text-[#11100E] mb-4">
               Cuisine demand
             </h4>
             <BarChart data={countBy(db.submissions, 'cuisine')} />
           </div>
           <div>
-            <h4 className="font-display font-semibold text-sm text-[#14171D] mb-4">
+            <h4 className="font-display font-normal text-sm text-[#11100E] mb-4">
               Meal period
             </h4>
             <BarChart data={countBy(db.submissions, 'meal')} />
           </div>
           <div>
-            <h4 className="font-display font-semibold text-sm text-[#14171D] mb-4">
+            <h4 className="font-display font-normal text-sm text-[#11100E] mb-4">
               Budget bands
             </h4>
             <BarChart data={bandBudgets(db.submissions)} />
           </div>
           <div>
-            <h4 className="font-display font-semibold text-sm text-[#14171D] mb-4">
+            <h4 className="font-display font-normal text-sm text-[#11100E] mb-4">
               Campus zones
             </h4>
             <BarChart data={countBy(db.submissions, 'zone')} />

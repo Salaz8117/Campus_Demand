@@ -41,40 +41,40 @@ export function SwiggyDashboard() {
   if (page === 'overview') {
     return (
       <div className="space-y-6">
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div className="max-w-xl">
-            <p className="text-xs font-semibold text-[#C24910] mb-2">
+            <p className="text-xs font-semibold text-[#D95F24] mb-2">
               Swiggy Business Intelligence · Concept View
             </p>
-            <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-[#14171D]">
-              Where is demand <span className="text-[#F36B24]">not converting?</span>
+            <h2 className="font-display font-normal text-2xl sm:text-3xl tracking-tight text-[#11100E]">
+              Where is demand <span className="text-[#D95F24]">not converting?</span>
             </h2>
-            <p className="mt-2.5 text-sm text-[#5E6673] leading-relaxed">
+            <p className="mt-2.5 text-sm text-[#5E574C] leading-relaxed">
               Campus Menu Lab links structured student demand signals to merchant menu experiments so business teams can evaluate where to test new supply before scaling.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               <button
                 type="button"
                 onClick={() => go('econ')}
-                className="px-4 py-2.5 text-sm font-semibold bg-[#F36B24] text-white rounded-lg hover:bg-[#DC5A17] transition-colors cursor-pointer"
+                className="px-4 py-2.5 text-sm font-semibold bg-[#D95F24] text-white rounded-lg hover:bg-[#11100E] transition-colors cursor-pointer"
               >
                 Model the economics
               </button>
               <button
                 type="button"
                 onClick={() => go('exps')}
-                className="px-4 py-2.5 text-sm font-semibold bg-white text-[#14171D] border border-[#E5E7EB] rounded-lg hover:bg-[#F7F7F5] transition-colors cursor-pointer"
+                className="px-4 py-2.5 text-sm font-semibold bg-white text-[#11100E] border border-[#DDD4C2] rounded-lg hover:bg-[#F5F1E8] transition-colors cursor-pointer"
               >
                 Experiment results
               </button>
             </div>
           </div>
-          <div className="hidden lg:block text-right shrink-0 pl-6 border-l border-[#EFEFF1]">
-            <div className="font-mono text-4xl font-semibold text-[#14171D] tabular-nums">
+          <div className="hidden lg:block text-right shrink-0 pl-6 border-l border-[#EAE2D3]">
+            <div className="font-mono text-4xl font-semibold text-[#11100E] tabular-nums">
               {simOrders}
             </div>
-            <div className="text-xs text-[#5E6673] mt-1">Simulated orders</div>
-            <div className="text-xs text-[#858D99] mt-0.5">
+            <div className="text-xs text-[#5E574C] mt-1">Simulated orders</div>
+            <div className="text-xs text-[#7A7265] mt-0.5">
               Across {db.experiments.length} experiments
             </div>
           </div>
@@ -88,16 +88,16 @@ export function SwiggyDashboard() {
         </div>
 
         <div className="grid lg:grid-cols-2 gap-6">
-          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
-            <h3 className="font-display font-semibold text-base text-[#14171D] mb-4">
+          <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6">
+            <h3 className="font-display font-normal text-base text-[#11100E] mb-4">
               Demand-to-commerce funnel
             </h3>
             <div className="space-y-2.5">
               {[
-                { label: 'Demand signals', val: db.submissions.length, bg: 'bg-[#FFF1E8] border-[#FCD5BE] text-[#8F4A23]' },
-                { label: 'Qualified clusters', val: clusters.length, bg: 'bg-[#FFF7F1] border-[#FCDFC9] text-[#8F4A23]' },
-                { label: 'Menu experiments', val: db.experiments.length, bg: 'bg-[#F7F7F5] border-[#E5E7EB] text-[#14171D]' },
-                { label: 'Simulated paid orders', val: simOrders, bg: 'bg-[#EAF6F0] border-[#C6E8D6] text-[#16845B]' },
+                { label: 'Demand signals', val: db.submissions.length, bg: 'bg-[#EAE2D3] border-[#E5B293] text-[#D95F24]' },
+                { label: 'Qualified clusters', val: clusters.length, bg: 'bg-[#F5F1E8] border-[#DDD4C2] text-[#D95F24]' },
+                { label: 'Menu experiments', val: db.experiments.length, bg: 'bg-[#F5F1E8] border-[#DDD4C2] text-[#11100E]' },
+                { label: 'Simulated paid orders', val: simOrders, bg: 'bg-[#EAF6F0] border-[#C6E8D6] text-[#D95F24]' },
               ].map((step) => (
                 <div
                   key={step.label}
@@ -108,17 +108,17 @@ export function SwiggyDashboard() {
                 </div>
               ))}
             </div>
-            <p className="text-xs text-[#858D99] mt-3 leading-relaxed">
+            <p className="text-xs text-[#7A7265] mt-3 leading-relaxed">
               In a live integration, simulated orders would be replaced by verified Swiggy transactions. Stated demand, clicks, and paid orders remain separate events.
             </p>
           </div>
 
-          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
-            <h3 className="font-display font-semibold text-base text-[#14171D] mb-4">
+          <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6">
+            <h3 className="font-display font-normal text-base text-[#11100E] mb-4">
               Menu gap classification
             </h3>
             <BarChart data={gapStats} />
-            <p className="text-xs text-[#858D99] mt-4 leading-relaxed">
+            <p className="text-xs text-[#7A7265] mt-4 leading-relaxed">
               Gap status is evaluated strictly against the synthetic demo menu subset, not the live marketplace. A gap here is a testable hypothesis.
             </p>
           </div>
@@ -134,9 +134,9 @@ export function SwiggyDashboard() {
   if (page === 'econ') {
     return (
       <div className="grid lg:grid-cols-[1.2fr_1fr] gap-6">
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
+        <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-            <h3 className="font-display font-semibold text-base text-[#14171D]">
+            <h3 className="font-display font-normal text-base text-[#11100E]">
               Incremental opportunity model
             </h3>
             <StatusText text="Illustrative scenario" tone="orange" />
@@ -144,7 +144,7 @@ export function SwiggyDashboard() {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <label className="block">
-              <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+              <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                 Restaurants
               </span>
               <input
@@ -152,11 +152,11 @@ export function SwiggyDashboard() {
                 min={0}
                 value={restaurants}
                 onChange={(e) => setRestaurants(Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-[#E5E7EB] rounded-lg focus:border-[#F36B24] outline-none"
+                className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-[#DDD4C2] rounded-lg focus:border-[#D95F24] outline-none"
               />
             </label>
             <label className="block">
-              <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+              <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                 Incr. orders / day
               </span>
               <input
@@ -164,11 +164,11 @@ export function SwiggyDashboard() {
                 min={0}
                 value={ordersPerDay}
                 onChange={(e) => setOrdersPerDay(Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-[#E5E7EB] rounded-lg focus:border-[#F36B24] outline-none"
+                className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-[#DDD4C2] rounded-lg focus:border-[#D95F24] outline-none"
               />
             </label>
             <label className="block">
-              <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+              <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                 Avg order value (₹)
               </span>
               <input
@@ -176,11 +176,11 @@ export function SwiggyDashboard() {
                 min={0}
                 value={aov}
                 onChange={(e) => setAov(Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-[#E5E7EB] rounded-lg focus:border-[#F36B24] outline-none"
+                className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-[#DDD4C2] rounded-lg focus:border-[#D95F24] outline-none"
               />
             </label>
             <label className="block">
-              <span className="block text-xs font-medium text-[#5E6673] mb-1.5">
+              <span className="block text-xs font-medium text-[#5E574C] mb-1.5">
                 Days
               </span>
               <input
@@ -188,21 +188,21 @@ export function SwiggyDashboard() {
                 min={0}
                 value={days}
                 onChange={(e) => setDays(Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-[#E5E7EB] rounded-lg focus:border-[#F36B24] outline-none"
+                className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-[#DDD4C2] rounded-lg focus:border-[#D95F24] outline-none"
               />
             </label>
           </div>
 
-          <div className="mt-8 pt-6 border-t border-[#EFEFF1]">
-            <p className="text-xs font-medium text-[#5E6673]">
+          <div className="mt-8 pt-6 border-t border-[#EAE2D3]">
+            <p className="text-xs font-medium text-[#5E574C]">
               Estimated period incremental gross order value (GOV)
             </p>
-            <div className="font-display font-bold text-4xl sm:text-5xl tracking-tight text-[#F36B24] tabular-nums mt-2">
+            <div className="font-display font-normal text-4xl sm:text-5xl tracking-tight text-[#D95F24] tabular-nums mt-2">
               {formatINR(monthlyGOV)}
             </div>
-            <p className="text-sm text-[#5E6673] mt-2 tabular-nums">
+            <p className="text-sm text-[#5E574C] mt-2 tabular-nums">
               Estimated incremental contribution (assumed 22% margin):{' '}
-              <strong className="text-[#14171D]">{formatINR(estContribution)}</strong> / period
+              <strong className="text-[#11100E]">{formatINR(estContribution)}</strong> / period
             </p>
           </div>
 
@@ -213,12 +213,12 @@ export function SwiggyDashboard() {
           </div>
         </div>
 
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6 flex flex-col justify-between">
+        <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6 flex flex-col justify-between">
           <div>
-            <h3 className="font-display font-semibold text-base text-[#14171D] mb-4">
+            <h3 className="font-display font-normal text-base text-[#11100E] mb-4">
               What a credible model must answer
             </h3>
-            <ul className="space-y-2.5 text-sm text-[#5E6673] list-disc pl-5">
+            <ul className="space-y-2.5 text-sm text-[#5E574C] list-disc pl-5">
               <li>Incremental versus switched orders (cannibalisation rate)</li>
               <li>Restaurant contribution margin on the new SKU</li>
               <li>Swiggy-applicable take rate and promotional cost per order</li>
@@ -240,9 +240,9 @@ export function SwiggyDashboard() {
   // Experiments leaderboard
   return (
     <div className="space-y-5">
-      <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
+      <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-          <h3 className="font-display font-semibold text-base text-[#14171D]">
+          <h3 className="font-display font-normal text-base text-[#11100E]">
             Experiment leaderboard
           </h3>
           <StatusText text="All results simulated" tone="orange" />
@@ -251,7 +251,7 @@ export function SwiggyDashboard() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#E5E7EB] text-xs font-semibold text-[#5E6673]">
+              <tr className="border-b border-[#DDD4C2] text-xs font-semibold text-[#5E574C]">
                 <th className="py-2.5 pr-4">Experiment</th>
                 <th className="py-2.5 pr-4">Restaurant</th>
                 <th className="py-2.5 pr-4 text-right">Price</th>
@@ -262,18 +262,18 @@ export function SwiggyDashboard() {
                 <th className="py-2.5 text-right">Rating</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EFEFF1] text-sm">
+            <tbody className="divide-y divide-[#EAE2D3] text-sm">
               {db.experiments.length ? (
                 db.experiments.map((e) => {
                   const m = e.status === 'completed' ? e.metrics : e.live;
                   return (
                     <tr key={e.id} className="hover:bg-[#FAFAFB]">
                       <td className="py-3.5 pr-4">
-                        <div className="font-semibold text-[#14171D]">{e.name}</div>
-                        <div className="text-xs text-[#858D99]">{e.target}</div>
+                        <div className="font-semibold text-[#11100E]">{e.name}</div>
+                        <div className="text-xs text-[#7A7265]">{e.target}</div>
                       </td>
-                      <td className="py-3.5 pr-4 text-[#5E6673]">{e.restaurant}</td>
-                      <td className="py-3.5 pr-4 text-right font-mono tabular-nums text-[#14171D]">
+                      <td className="py-3.5 pr-4 text-[#5E574C]">{e.restaurant}</td>
+                      <td className="py-3.5 pr-4 text-right font-mono tabular-nums text-[#11100E]">
                         {formatINR(e.price)}
                       </td>
                       <td className="py-3.5 pr-4">
@@ -286,16 +286,16 @@ export function SwiggyDashboard() {
                           tone={e.status === 'completed' ? 'green' : 'orange'}
                         />
                       </td>
-                      <td className="py-3.5 pr-4 text-right font-mono tabular-nums text-[#14171D]">
+                      <td className="py-3.5 pr-4 text-right font-mono tabular-nums text-[#11100E]">
                         {m ? m.orders : '—'}
                       </td>
-                      <td className="py-3.5 pr-4 text-right font-mono tabular-nums text-[#14171D]">
+                      <td className="py-3.5 pr-4 text-right font-mono tabular-nums text-[#11100E]">
                         {m && m.conversion != null ? `${m.conversion}%` : '—'}
                       </td>
-                      <td className="py-3.5 pr-4 text-right font-mono tabular-nums text-[#14171D]">
+                      <td className="py-3.5 pr-4 text-right font-mono tabular-nums text-[#11100E]">
                         {m && m.repeat != null ? `${m.repeat}%` : '—'}
                       </td>
-                      <td className="py-3.5 text-right font-mono tabular-nums text-[#14171D]">
+                      <td className="py-3.5 text-right font-mono tabular-nums text-[#11100E]">
                         {m && m.rating ? m.rating : '—'}
                       </td>
                     </tr>
@@ -303,7 +303,7 @@ export function SwiggyDashboard() {
                 })
               ) : (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-sm text-[#858D99]">
+                  <td colSpan={8} className="py-10 text-center text-sm text-[#7A7265]">
                     No experiments recorded yet.
                   </td>
                 </tr>
