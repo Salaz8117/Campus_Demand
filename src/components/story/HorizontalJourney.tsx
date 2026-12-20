@@ -1,6 +1,5 @@
 import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { motion } from 'framer-motion';
 import {
   ArrowRight,
   BarChart3,
@@ -25,8 +24,6 @@ import { useNarration } from '../../context/NarrationContext';
 import { scoreFor } from '../../lib/domain';
 import type { RoleId } from '../../types/cml';
 
-gsap.registerPlugin(ScrollTrigger);
-
 const ConceptDataMorph = lazy(() =>
   import('../three/ConceptDataMorph').then((m) => ({ default: m.ConceptDataMorph }))
 );
@@ -40,6 +37,13 @@ const CHAPTER_ORDER: ChapterId[] = [
   'impact',
   'future',
 ];
+
+const REVEAL_PROPS = {
+  initial: { opacity: 0, y: 20 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, amount: 0.14 },
+  transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as const },
+};
 
 export interface HorizontalJourneyHandle {
   scrollToChapter: (chapterId: ChapterId) => void;
@@ -68,12 +72,7 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
   function HorizontalJourney({ onChapterChange }, ref) {
     const { db, clusters, launchDashboard } = useLab();
     const wrapperRef = useRef<HTMLDivElement | null>(null);
-    const trackRef = useRef<HTMLDivElement | null>(null);
-    const stRef = useRef<ScrollTrigger | null>(null);
-    const [isDesktop, setIsDesktop] = useState(
-      typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
-    );
-    const [reducedMotion, setReducedMotion] = useState(false);
+    const hasAutoStructuredRef = useRef(false);
 
     // Interactive state inside chapters
     const [scenarioIdx, setScenarioIdx] = useState(0);
@@ -100,106 +99,70 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
     const activeArch =
       ARCHITECTURE_NODES.find((n) => n.id === activeArchId) || ARCHITECTURE_NODES[0];
 
+    // Reliable single-page IntersectionObserver tracking for all 7 chapters
     useEffect(() => {
-      const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-      const update = () => {
-        setIsDesktop(window.innerWidth >= 1024);
-        setReducedMotion(mq?.matches ?? false);
-      };
-      update();
-      window.addEventListener('resize', update);
-      mq?.addEventListener?.('change', update);
-      return () => {
-        window.removeEventListener('resize', update);
-        mq?.removeEventListener?.('change', update);
-      };
-    }, []);
-
-    // Horizontal right-to-left ScrollTrigger on desktop
-    useEffect(() => {
-      const wrapper = wrapperRef.current;
-      const track = trackRef.current;
-      if (!wrapper || !track) return;
-
-      if (!isDesktop || reducedMotion) {
-        gsap.set(track, { clearProps: 'transform' });
-        stRef.current?.kill();
-        stRef.current = null;
-        return;
-      }
-
-      const ctx = gsap.context(() => {
-        const totalPanels = CHAPTER_ORDER.length;
-        const tween = gsap.to(track, {
-          xPercent: -((totalPanels - 1) / totalPanels) * 100,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: wrapper,
-            pin: true,
-            scrub: 0.55,
-            anticipatePin: 1,
-            invalidateOnRefresh: true,
-            end: () => `+=${Math.max(3600, window.innerWidth * (totalPanels - 1) * 0.85)}`,
-            onUpdate: (self) => {
-              const p = self.progress;
-              const idx = Math.min(totalPanels - 1, Math.floor(p * totalPanels));
-              onChapterChange(CHAPTER_ORDER[idx], idx, p);
-              if (idx === 2 && p > 0.34) {
-                setConceptMode('structured');
-              }
-            },
-          },
-        });
-        stRef.current = tween.scrollTrigger ?? null;
-      }, wrapper);
-
-      return () => {
-        ctx.revert();
-        stRef.current = null;
-      };
-    }, [isDesktop, reducedMotion, onChapterChange]);
-
-    // Mobile vertical intersection observer for chapter sync
-    useEffect(() => {
-      if (isDesktop && !reducedMotion) return;
-      const nodes = document.querySelectorAll<HTMLElement>('[data-story-chapter]');
+      const nodes = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-story-chapter]')
+      );
       if (!nodes.length) return;
+
+      const ratios = new Map<string, number>();
+
       const io = new IntersectionObserver(
         (entries) => {
-          const visible = entries.find((e) => e.isIntersecting);
-          if (!visible) return;
-          const id = visible.target.getAttribute('data-story-chapter') as ChapterId | null;
-          if (!id) return;
-          const idx = CHAPTER_ORDER.indexOf(id);
-          if (idx >= 0) {
-            onChapterChange(id, idx, (idx + 1) / CHAPTER_ORDER.length);
+          for (const entry of entries) {
+            const id = entry.target.getAttribute('data-story-chapter');
+            if (!id) continue;
+            ratios.set(id, entry.isIntersecting ? entry.intersectionRatio : 0);
+
+            // Morph the 3D concept graph once when Chapter 03 comes into view
+            if (
+              id === 'concept' &&
+              entry.isIntersecting &&
+              entry.intersectionRatio > 0.35 &&
+              !hasAutoStructuredRef.current
+            ) {
+              hasAutoStructuredRef.current = true;
+              window.setTimeout(() => setConceptMode('structured'), 650);
+            }
+          }
+
+          let bestId: ChapterId | null = null;
+          let bestRatio = 0;
+          for (const id of CHAPTER_ORDER) {
+            const r = ratios.get(id) ?? 0;
+            if (r > bestRatio) {
+              bestRatio = r;
+              bestId = id;
+            }
+          }
+
+          if (bestId && bestRatio > 0.15) {
+            const idx = CHAPTER_ORDER.indexOf(bestId);
+            if (idx >= 0) {
+              onChapterChange(bestId, idx, (idx + 1) / CHAPTER_ORDER.length);
+            }
           }
         },
-        { threshold: 0.35 }
+        {
+          threshold: [0, 0.15, 0.35, 0.55, 0.75],
+          rootMargin: '-12% 0px -18% 0px',
+        }
       );
+
       nodes.forEach((n) => io.observe(n));
       return () => io.disconnect();
-    }, [isDesktop, reducedMotion, onChapterChange]);
+    }, [onChapterChange]);
 
     useImperativeHandle(ref, () => ({
       scrollToChapter: (chapterId: ChapterId) => {
-        const idx = CHAPTER_ORDER.indexOf(chapterId);
-        if (idx < 0) return;
-
-        if (isDesktop && !reducedMotion && stRef.current) {
-          const st = stRef.current;
-          const targetScroll =
-            st.start + (idx / (CHAPTER_ORDER.length - 1)) * (st.end - st.start);
-          window.scrollTo({ top: targetScroll, behavior: 'smooth' });
-        } else {
-          const el = document.querySelector(`[data-story-chapter="${chapterId}"]`);
-          el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+        const el = document.querySelector(`[data-story-chapter="${chapterId}"]`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       },
     }));
 
     const panelClass =
-      'w-full shrink-0 lg:w-[100vw] lg:h-[100svh] flex items-center px-6 sm:px-10 lg:px-16 py-20 lg:py-0 overflow-hidden';
+      'scroll-mt-16 w-full flex items-center px-6 sm:px-10 lg:px-16 py-20 lg:py-24 lg:min-h-[88svh]';
 
     const productMeta: Record<
       RoleId,
@@ -265,19 +228,19 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
       <div
         ref={wrapperRef}
         id="story-journey"
-        className="relative w-full overflow-x-clip bg-[#11100E]"
+        className="relative w-full bg-[#11100E]"
       >
-        <div
-          ref={trackRef}
-          className="flex flex-col lg:w-[700vw] lg:flex-row will-change-transform"
-        >
+        <div className="flex flex-col">
           {/* ================================================= CHAPTER 01: THE PROBLEM */}
           <article
             data-story-chapter="problem"
             id="chapter-problem"
             className={`${panelClass} bg-[#F5F1E8] text-[#11100E]`}
           >
-            <div className="mx-auto grid w-full max-w-[1260px] grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
+            <motion.div
+              {...REVEAL_PROPS}
+              className="mx-auto grid w-full max-w-[1260px] grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14"
+            >
               <div className="lg:col-span-6">
                 <div className="flex items-center justify-between border-b border-[#11100E]/14 pb-3">
                   <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#D95F24]">
@@ -343,7 +306,7 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
                   </div>
                 </div>
               </div>
-            </div>
+            </motion.div>
           </article>
 
           {/* ================================================= CHAPTER 02: THE GAP */}
@@ -352,7 +315,10 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
             id="chapter-gap"
             className={`${panelClass} bg-[#EAE2D3] text-[#11100E]`}
           >
-            <div className="mx-auto grid w-full max-w-[1260px] grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
+            <motion.div
+              {...REVEAL_PROPS}
+              className="mx-auto grid w-full max-w-[1260px] grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14"
+            >
               <div className="order-2 lg:order-1 lg:col-span-5">
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#D5CBB7]">
                   <img
@@ -431,7 +397,7 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
                   </span>
                 </div>
               </div>
-            </div>
+            </motion.div>
           </article>
 
           {/* ================================================= CHAPTER 03: THE CONCEPT */}
@@ -440,7 +406,10 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
             id="chapter-concept"
             className={`${panelClass} bg-[#11100E] text-[#F5F1E8]`}
           >
-            <div className="mx-auto grid w-full max-w-[1260px] grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
+            <motion.div
+              {...REVEAL_PROPS}
+              className="mx-auto grid w-full max-w-[1260px] grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14"
+            >
               <div className="lg:col-span-6">
                 <div className="flex items-center justify-between border-b border-[#F5F1E8]/14 pb-3">
                   <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#D95F24]">
@@ -502,7 +471,7 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
                   </Suspense>
                 </div>
               </div>
-            </div>
+            </motion.div>
           </article>
 
           {/* ================================================= CHAPTER 04: THE PRODUCT */}
@@ -511,7 +480,10 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
             id="chapter-product"
             className={`${panelClass} bg-[#F5F1E8] text-[#11100E]`}
           >
-            <div className="mx-auto w-full max-w-[1260px]">
+            <motion.div
+              {...REVEAL_PROPS}
+              className="mx-auto w-full max-w-[1260px]"
+            >
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#11100E]/14 pb-3">
                 <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#D95F24]">
                   Chapter 04 · The Product Experience
@@ -593,7 +565,7 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
                   </div>
                 </div>
               </div>
-            </div>
+            </motion.div>
           </article>
 
           {/* ================================================= CHAPTER 05: UNDER THE HOOD */}
@@ -602,7 +574,10 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
             id="chapter-architecture"
             className={`${panelClass} bg-[#181613] text-[#F5F1E8]`}
           >
-            <div className="mx-auto w-full max-w-[1260px]">
+            <motion.div
+              {...REVEAL_PROPS}
+              className="mx-auto w-full max-w-[1260px]"
+            >
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F5F1E8]/14 pb-3">
                 <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#D95F24]">
                   Chapter 05 · Under the Hood
@@ -692,7 +667,7 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
                   </div>
                 </div>
               </div>
-            </div>
+            </motion.div>
           </article>
 
           {/* ================================================= CHAPTER 06: IMPACT */}
@@ -701,7 +676,10 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
             id="chapter-impact"
             className={`${panelClass} bg-[#EAE2D3] text-[#11100E]`}
           >
-            <div className="mx-auto w-full max-w-[1260px]">
+            <motion.div
+              {...REVEAL_PROPS}
+              className="mx-auto w-full max-w-[1260px]"
+            >
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#11100E]/14 pb-3">
                 <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#D95F24]">
                   Chapter 06 · Impact & Possibilities
@@ -758,14 +736,14 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
                   </div>
                 </div>
               </div>
-            </div>
+            </motion.div>
           </article>
 
           {/* ================================================= CHAPTER 07: THE FUTURE */}
           <article
             data-story-chapter="future"
             id="chapter-future"
-            className={`${panelClass} relative bg-[#11100E] text-[#F5F1E8]`}
+            className={`${panelClass} relative overflow-hidden bg-[#11100E] text-[#F5F1E8]`}
           >
             <img
               src={CH6_MEDIA}
@@ -775,7 +753,10 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#11100E]/92 via-[#11100E]/82 to-[#11100E]/68" />
 
-            <div className="relative z-10 mx-auto w-full max-w-[1260px]">
+            <motion.div
+              {...REVEAL_PROPS}
+              className="relative z-10 mx-auto w-full max-w-[1260px]"
+            >
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F5F1E8]/16 pb-3">
                 <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#D95F24]">
                   Chapter 07 · The Future
@@ -827,7 +808,7 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
                   ))}
                 </div>
               </div>
-            </div>
+            </motion.div>
           </article>
         </div>
       </div>

@@ -19,6 +19,17 @@ const TOP_NAV: { label: string; chapter: ChapterId }[] = [
   { label: 'Future', chapter: 'future' },
 ];
 
+const CHAPTER_RAIL: { id: ChapterId; code: string; label: string }[] = [
+  { id: 'hero', code: '00', label: 'Introduction' },
+  { id: 'problem', code: '01', label: 'The Problem' },
+  { id: 'gap', code: '02', label: 'The Gap' },
+  { id: 'concept', code: '03', label: 'The Concept' },
+  { id: 'product', code: '04', label: 'The Product' },
+  { id: 'architecture', code: '05', label: 'Under the Hood' },
+  { id: 'impact', code: '06', label: 'Impact' },
+  { id: 'future', code: '07', label: 'The Future' },
+];
+
 export function LandingPage() {
   const { launchDashboard, notify } = useLab();
   const {
@@ -44,11 +55,15 @@ export function LandingPage() {
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
+      const maxScroll = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
       setScrolled(y > 40);
       setHeroPaused(y > window.innerHeight * 1.1);
-      if (y < window.innerHeight * 0.5) {
+      setJourneyProgress(Math.max(0, Math.min(1, y / maxScroll)));
+      if (y < window.innerHeight * 0.45) {
         setActiveChapterId('hero');
-        setJourneyProgress(0);
       }
     };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -57,9 +72,8 @@ export function LandingPage() {
   }, [setActiveChapterId]);
 
   const handleChapterChange = useCallback(
-    (id: ChapterId, _idx: number, progress: number) => {
+    (id: ChapterId) => {
       setActiveChapterId(id);
-      setJourneyProgress(progress);
     },
     [setActiveChapterId]
   );
@@ -181,6 +195,42 @@ export function LandingPage() {
         )}
       </header>
 
+      {/* Subtle right-edge chapter jump rail for single-page navigation */}
+      <nav
+        aria-label="Jump to chapter"
+        className="fixed right-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-2.5 xl:flex"
+      >
+        {CHAPTER_RAIL.map((item) => {
+          const active = activeChapterId === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => navigateToChapter(item.id)}
+              title={`${item.code} · ${item.label}`}
+              className="group flex cursor-pointer items-center gap-2.5"
+            >
+              <span
+                className={`rounded-full bg-[#11100E]/88 px-2 py-0.5 font-mono text-[10px] tracking-[0.06em] transition ${
+                  active
+                    ? 'text-[#F5F1E8] opacity-100'
+                    : 'text-[#C9C1B4] opacity-0 group-hover:opacity-100'
+                }`}
+              >
+                {item.code} · {item.label}
+              </span>
+              <span
+                className={`block rounded-full border transition-all ${
+                  active
+                    ? 'h-2.5 w-2.5 border-[#D95F24] bg-[#D95F24]'
+                    : 'h-2 w-2 border-[#F5F1E8]/45 bg-[#11100E]/60 group-hover:border-[#D95F24]'
+                }`}
+              />
+            </button>
+          );
+        })}
+      </nav>
+
       {/* ================================================= CINEMATIC 3D HERO */}
       <section className="relative flex min-h-[100svh] w-full flex-col justify-between overflow-hidden bg-[#11100E] pt-24 pb-24 lg:pt-20">
         {/* Atmospheric editorial food photography backdrop with measured scrim */}
@@ -275,7 +325,7 @@ export function LandingPage() {
             className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#C9C1B4] transition hover:text-[#F5F1E8]"
           >
             <ArrowDown className="h-3.5 w-3.5 text-[#D95F24]" />
-            <span>Scroll vertically to move through the 7-chapter story</span>
+            <span>Scroll down to explore all 7 chapters</span>
           </button>
           <span className="hidden font-mono text-[10.5px] uppercase tracking-[0.09em] text-[#A89F92] sm:inline">
             Synthetic demo data · Honest pilot prototype
