@@ -1,0 +1,6 @@
+{
+  "name": "Campus Menu Lab",
+  "description": "Student-driven food demand intelligence and restaurant menu experimentation platform for the DIT University pilot concept.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

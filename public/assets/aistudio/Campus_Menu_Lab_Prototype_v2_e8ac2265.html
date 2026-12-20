@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campus Menu Lab — Swiggy · Food for Thought 2.0</title>
+<style>
+:root{--o:#f36b24;--o2:#fff0e6;--ink:#20242c;--muted:#737b87;--bg:#f5f6f8;--line:#e8eaee;--green:#16845b;--blue:#456db3;--red:#c94b48;--card:#fff;--shadow:0 8px 24px #19283a0a;--radius:14px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit}
+button{border:0;border-radius:10px;background:var(--o);color:#fff;padding:10px 14px;font-weight:700;cursor:pointer}
+button:hover{filter:brightness(.97)}
+button.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button.ghost{background:var(--o2);color:#bf4c12}
+button.sm{font-size:12px;padding:7px 10px}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px;background:#fff;color:var(--ink);outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--o)}
+textarea{min-height:74px;resize:vertical}
+.shell{display:flex;min-height:100vh}
+.side{width:252px;background:#14171d;color:#e8ebf0;position:fixed;inset:0 auto 0 0;padding:20px 14px;display:flex;flex-direction:column;z-index:4}
+.brand{display:flex;gap:10px;align-items:center;font-size:17px;font-weight:900;margin:4px 7px 8px;color:#fff}
+.mark{width:38px;height:38px;background:var(--o);color:#fff;border-radius:12px;display:grid;place-items:center;font-size:19px}
+.brand em{font-style:normal;color:var(--o)}
+.tagline{font-size:10px;color:#8a93a0;padding:0 7px 18px;letter-spacing:.4px}
+.switcher{border:1px solid #2a2f38;border-radius:12px;padding:10px;margin-bottom:16px;background:#1a1e25}
+.switcher label,.field label{font-size:10px;letter-spacing:.7px;color:#a0a6af;font-weight:800;display:block;margin-bottom:6px}
+.switcher select{border:0;background:transparent;color:#fff;padding:4px 0;font-weight:750}
+.switcher option{color:#20242c}
+.navtitle{font-size:10px;letter-spacing:1.1px;color:#6b7380;font-weight:850;margin:12px 10px 7px}
+.nav button{width:100%;text-align:left;background:transparent;color:#9aa3b0;margin:2px 0;padding:10px 11px;font-weight:650;border-radius:10px}
+.nav button.active,.nav button:hover{background:var(--o);color:#fff}
+.nav button .ic{display:inline-block;width:26px}
+.sidefoot{margin-top:auto;background:#1a1e25;border:1px solid #2a2f38;color:#8a93a0;padding:12px;border-radius:12px;font-size:11px}
+.sidefoot b{color:#d7dbe2}
+.main{margin-left:252px;width:calc(100% - 252px);max-width:1500px;padding:25px 32px 60px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:14px}
+.eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:800}
+.title{font-size:25px;font-weight:850;letter-spacing:-.7px;margin:3px 0}
+.sub{color:var(--muted);max-width:620px}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:30px;background:#f0f2f5;color:#616b77;font-size:10px;font-weight:800;white-space:nowrap}
+.badge.orange{background:var(--o2);color:#bf4c12}
+.badge.green{background:#e7f6ee;color:var(--green)}
+.badge.blue{background:#edf3ff;color:var(--blue)}
+.badge.red{background:#fbeaea;color:var(--red)}
+.badge.grey{background:#eef0f3;color:#57606c}
+.dot{width:7px;height:7px;border-radius:50%;background:#e49b39}
+.rolebanner{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:16px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.rolebanner b{color:var(--ink);font-size:12px}
+.grid{display:grid;gap:14px}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0}
+.two{grid-template-columns:1.2fr 1fr}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.statlabel{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.6px}
+.stat{font-size:26px;font-weight:900;letter-spacing:-.8px;margin:6px 0 2px}
+.hint{font-size:11px;color:var(--muted)}
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px;flex-wrap:wrap}
+.ctitle{font-size:14px;font-weight:850}
+.hero{border-radius:18px;background:linear-gradient(115deg,#fff0e5,#fff 72%);border:1px solid #ffdfca;padding:24px;display:flex;justify-content:space-between;align-items:center;gap:20px}
+.hero h2{font-size:27px;line-height:1.12;margin:9px 0}
+.hero p{max-width:600px;color:#6c7480}
+.heroart{font-size:64px}
+.accent{color:var(--o)}
+.field{margin:10px 0}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.formgrid .wide{grid-column:1/-1}
+.chartbars{display:grid;gap:11px}
+.chartrow{display:grid;grid-template-columns:110px 1fr 42px;gap:9px;align-items:center;font-size:11px}
+.chartrow .bar{height:10px}
+.bar{height:8px;border-radius:20px;background:#eff1f4;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--o);border-radius:20px}
+.tablewrap{overflow:auto}
+table.table{border-collapse:collapse;width:100%;min-width:560px}
+.table th{text-align:left;font-size:10px;color:#9299a3;text-transform:uppercase;letter-spacing:.7px;padding:10px;border-bottom:1px solid var(--line)}
+.table td{font-size:12px;padding:11px 10px;border-bottom:1px solid #f0f1f3;vertical-align:top}
+.table tr:last-child td{border:0}
+.notice{padding:11px 13px;background:#fff7f1;border:1px solid #ffe2cf;color:#92502e;border-radius:11px;font-size:11px;margin:12px 0}
+.notice.blue{background:#eef4ff;border-color:#d5e2f8;color:#3a5a94}
+.feed{display:grid;gap:10px}
+.feeditem{padding:13px;border:1px solid var(--line);border-radius:12px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;background:#fff}
+.feeditem b{font-size:13px}
+.feeditem small{display:block;color:var(--muted);margin-top:3px;font-size:11px}
+.chip{display:inline-block;background:#f0f2f5;color:#57606c;font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;margin:2px 3px 0 0}
+.chip.ai{background:#edf3ff;color:var(--blue)}
+.votebtn{display:flex;flex-direction:column;align-items:center;gap:2px;background:#f5f6f8;border:1px solid var(--line);border-radius:11px;padding:8px 14px;cursor:pointer;font-weight:800;font-size:14px;color:var(--muted);min-width:64px}
+.votebtn span{font-size:10px;font-weight:700}
+.votebtn.voted{background:var(--o2);border-color:#ffd8c1;color:#bf4c12}
+.opportunity{border:1px solid var(--line);border-radius:13px;padding:14px;background:#fff;display:flex;flex-direction:column}
+.opportunity h4{margin:0 0 6px;font-size:13px}
+.opportunity p{font-size:11px;color:var(--muted);margin:4px 0}
+.scorebox{margin:10px 0;padding:10px;background:#fafbfc;border:1px dashed var(--line);border-radius:11px}
+.scoreline{display:grid;grid-template-columns:74px 1fr 34px;gap:8px;align-items:center;font-size:10px;margin:5px 0;color:var(--muted);font-weight:700}
+.scoreline .bar{height:6px}
+.scoreline .bar i{background:linear-gradient(90deg,#f36b24,#ffad72)}
+.bigscore{font-size:30px;font-weight:900;letter-spacing:-1px}
+.funnel{display:grid;gap:7px}
+.funnel div{padding:10px 12px;border-radius:9px;background:#fff0e6;display:flex;justify-content:space-between;font-size:11px;font-weight:700;border:1px solid #ffe2cf}
+.funnel div:nth-child(2){background:#fff7f1}
+.funnel div:nth-child(4){background:#e7f6ee;border-color:#cfe9da;color:var(--green)}
+.funnel div b{font-size:13px}
+.empty{padding:22px;text-align:center;color:var(--muted)}
+.expcard{border:1px solid var(--line);border-radius:13px;padding:15px;background:#fff}
+.expcard .meta{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.metricgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.metric{background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:9px;text-align:center}
+.metric b{display:block;font-size:17px;letter-spacing:-.4px}
+.metric small{font-size:9px;color:var(--muted);font-weight:800;letter-spacing:.5px}
+.calc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.resultbig{font-size:34px;font-weight:900;letter-spacing:-1.2px;color:var(--o)}
+.toast{position:fixed;bottom:22px;right:22px;background:#20242c;color:#fff;padding:12px 16px;border-radius:11px;opacity:0;transform:translateY(8px);transition:.2s;z-index:10;max-width:340px;font-size:13px}
+.toast.show{opacity:1;transform:none}
+ul.sub{margin:8px 0 0 18px;color:var(--muted);font-size:12px}
+ul.sub li{margin:5px 0}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+@media(max-width:1100px){.stats,.four{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.calc{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:740px){
+.side{width:64px;padding:14px 7px}
+.brandtext,.tagline,.switcher,.navtitle,.nav button .txt,.sidefoot{display:none}
+.nav button{text-align:center;padding:12px 3px;font-size:0}
+.nav button .ic{width:auto;font-size:17px}
+.main{margin-left:64px;width:calc(100% - 64px);padding:17px 12px}
+.hero{padding:18px}.heroart{display:none}
+.formgrid,.three{grid-template-columns:1fr}
+.formgrid .wide{grid-column:auto}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="side">
+  <div class="brand"><div class="mark">◍</div><div class="brandtext">Campus <em>Menu Lab</em></div></div>
+  <div class="tagline">DIT University pilot · Swiggy Food for Thought 2.0</div>
+  <div class="switcher">
+    <label>EXPERIENCE MODE</label>
+    <select id="roleSelect" onchange="switchRole(this.value)">
+      <option value="student">Student</option>
+      <option value="restaurant">Restaurant partner</option>
+      <option value="swiggy">Swiggy business</option>
+      <option value="admin">Campus administrator</option>
+    </select>
+  </div>
+  <div class="navtitle">YOUR WORKSPACE</div>
+  <nav class="nav" id="nav"></nav>
+  <div class="sidefoot"><b>SIMULATED DEMO DATA</b><br>No live Swiggy, restaurant or student data is connected. All clusters, scores and experiment results are synthetic or session-generated. Use Export/Import to share the dataset.</div>
+</aside>
+<main class="main">
+  <header class="top">
+    <div>
+      <div class="eyebrow">Swiggy · Food for Thought 2.0 · Campus Menu Lab</div>
+      <div class="title" id="pageTitle">Overview</div>
+      <div class="sub" id="pageSub"></div>
+    </div>
+    <div class="actions">
+      <span class="badge orange"><span class="dot"></span> SYNTHETIC DEMO</span>
+      <button class="alt sm" onclick="exportData()">⭳ Export</button>
+      <button class="alt sm" onclick="importData()">⭱ Import</button>
+      <button class="alt sm" onclick="resetDemo()">↻ Reset</button>
+    </div>
+  </header>
+  <div class="rolebanner"><span id="roleDesc"></span><span>Menu lab status: <b>demo provider active · live integrations not connected</b></span></div>
+  <div id="views"></div>
+</div>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+/* ============ DATA ============ */
+const KEY="cml_v2";
+const seed={
+ submissions:[
+  {id:1,food:"Affordable paneer meal",cuisine:"North Indian",diet:"Vegetarian",min:100,max:150,meal:"Dinner",zone:"Hostel Zone A",time:"7 PM–9 PM",fulfil:"Delivery",problem:"Existing options are above my budget.",didInstead:"Ordered a thali from another app",votes:38,user:"Demo Student 01",source:"Synthetic seed",created:"Seeded"},
+  {id:2,food:"Veg thali, filling",cuisine:"North Indian",diet:"Vegetarian",min:100,max:150,meal:"Dinner",zone:"Hostel Zone A",time:"7 PM–9 PM",fulfil:"Takeaway",problem:"Want a filling meal below ₹150.",didInstead:"Cooked in hostel mess",votes:24,user:"Demo Student 02",source:"Synthetic seed",created:"Seeded"},
+  {id:3,food:"Dal rice combo",cuisine:"North Indian",diet:"Vegetarian",min:80,max:130,meal:"Dinner",zone:"Hostel Zone A",time:"7 PM–9 PM",fulfil:"Delivery",problem:"Few cheap dinner choices appear in search.",didInstead:"Skipped dinner",votes:31,user:"Demo Student 03",source:"Synthetic seed",created:"Seeded"},
+  {id:4,food:"Paneer rice bowl",cuisine:"North Indian",diet:"Vegetarian",min:110,max:150,meal:"Dinner",zone:"Hostel Zone A",time:"7 PM–9 PM",fulfil:"Delivery",problem:"Prefer a combo at this price point.",didInstead:"Ordered a thali elsewhere",votes:27,user:"Demo Student 04",source:"Synthetic seed",created:"Seeded"},
+  {id:5,food:"Momos",cuisine:"Street Food",diet:"Vegetarian",min:50,max:100,meal:"Evening Snacks",zone:"Academic Block",time:"5 PM–7 PM",fulfil:"Takeaway",problem:"Quick snack between classes is hard to find.",didInstead:"Campus canteen item",votes:19,user:"Demo Student 05",source:"Synthetic seed",created:"Seeded"},
+  {id:6,food:"Cold coffee",cuisine:"Desserts",diet:"Vegetarian",min:50,max:100,meal:"Evening Snacks",zone:"Academic Block",time:"5 PM–7 PM",fulfil:"Takeaway",problem:"A low-cost evening drink.",didInstead:"Made it in the hostel",votes:12,user:"Demo Student 06",source:"Synthetic seed",created:"Seeded"},
+  {id:7,food:"Veg noodles",cuisine:"Chinese",diet:"Vegetarian",min:90,max:140,meal:"Lunch",zone:"Academic Block",time:"1 PM–3 PM",fulfil:"Dine-out",problem:"Looking for a quick lunch option.",didInstead:"Campus canteen",votes:16,user:"Demo Student 07",source:"Synthetic seed",created:"Seeded"},
+  {id:8,food:"Budget burger",cuisine:"Fast Food",diet:"No preference",min:80,max:130,meal:"Late Night",zone:"Hostel Zone B",time:"10 PM–12 AM",fulfil:"Delivery",problem:"Few late-night choices appear in search.",didInstead:"Street vendor near gate",votes:22,user:"Demo Student 08",source:"Synthetic seed",created:"Seeded"},
+  {id:9,food:"Sandwich",cuisine:"Street Food",diet:"Vegetarian",min:60,max:100,meal:"Late Night",zone:"Hostel Zone B",time:"10 PM–12 AM",fulfil:"Takeaway",problem:"Want a snack after study hours.",didInstead:"Skipped",votes:14,user:"Demo Student 09",source:"Synthetic seed",created:"Seeded"},
+  {id:10,food:"Idli sambar",cuisine:"South Indian",diet:"Vegan",min:40,max:80,meal:"Breakfast",zone:"Hostel Zone A",time:"7 AM–9 AM",fulfil:"Takeaway",problem:"Affordable breakfast before classes.",didInstead:"Skipped breakfast",votes:29,user:"Demo Student 10",source:"Synthetic seed",created:"Seeded"},
+  {id:11,food:"Poha",cuisine:"South Indian",diet:"Vegetarian",min:40,max:70,meal:"Breakfast",zone:"Hostel Zone A",time:"7 AM–9 AM",fulfil:"Takeaway",problem:"Light, cheap breakfast.",didInstead:"Campus canteen",votes:17,user:"Demo Student 11",source:"Synthetic seed",created:"Seeded"},
+  {id:12,food:"Jain thali",cuisine:"North Indian",diet:"Jain",min:120,max:170,meal:"Dinner",zone:"Hostel Zone B",time:"7 PM–9 PM",fulfil:"Delivery",problem:"No clearly labelled Jain options nearby.",didInstead:"Ordered a non-Jain thali",votes:18,user:"Demo Student 12",source:"Synthetic seed",created:"Seeded"},
+  {id:13,food:"High-protein chicken meal",cuisine:"North Indian",diet:"Non-vegetarian",min:120,max:150,meal:"Dinner",zone:"Hostel Zone A",time:"7 PM–9 PM",fulfil:"Delivery",problem:"Protein-rich meals in this budget are scarce.",didInstead:"Ordered regular biryani (above budget)",votes:41,user:"Demo Student 13",source:"Synthetic seed",created:"Seeded"},
+  {id:14,food:"High-protein vegetarian meal",cuisine:"North Indian",diet:"Vegetarian",min:120,max:150,meal:"Dinner",zone:"Hostel Zone A",time:"7 PM–9 PM",fulfil:"Delivery",problem:"Wish there were protein-focused veg options at student prices.",didInstead:"Skipped the extra protein",votes:26,user:"Demo Student 14",source:"Synthetic seed",created:"Seeded"}
+ ],
+ menu:[
+  {id:1,restaurant:"Campus Bites (demo)",dish:"Paneer Rice Bowl",cuisine:"North Indian",price:179,diet:"Vegetarian",meal:"Dinner",zone:"Hostel Zone A",available:true},
+  {id:2,restaurant:"Campus Bites (demo)",dish:"Veg Thali",cuisine:"North Indian",price:159,diet:"Vegetarian",meal:"Dinner",zone:"Hostel Zone A",available:true},
+  {id:3,restaurant:"Campus Bites (demo)",dish:"Chicken Biryani",cuisine:"North Indian",price:199,diet:"Non-vegetarian",meal:"Dinner",zone:"Hostel Zone A",available:true},
+  {id:4,restaurant:"Campus Bites (demo)",dish:"Paneer Wrap",cuisine:"North Indian",price:149,diet:"Vegetarian",meal:"Lunch",zone:"Hostel Zone A",available:true},
+  {id:5,restaurant:"Wok Express (demo)",dish:"Veg Hakka Noodles",cuisine:"Chinese",price:139,diet:"Vegetarian",meal:"Lunch",zone:"Academic Block",available:true},
+  {id:6,restaurant:"Wok Express (demo)",dish:"Chicken Fried Rice",cuisine:"Chinese",price:189,diet:"Non-vegetarian",meal:"Dinner",zone:"Academic Block",available:true},
+  {id:7,restaurant:"South Corner (demo)",dish:"Idli Sambar",cuisine:"South Indian",price:69,diet:"Vegan",meal:"Breakfast",zone:"Hostel Zone A",available:true},
+  {id:8,restaurant:"South Corner (demo)",dish:"Poha",cuisine:"South Indian",price:59,diet:"Vegetarian",meal:"Breakfast",zone:"Hostel Zone A",available:true},
+  {id:9,restaurant:"South Corner (demo)",dish:"Jain Thali",cuisine:"North Indian",price:149,diet:"Jain",meal:"Dinner",zone:"Hostel Zone B",available:true},
+  {id:10,restaurant:"Campus Bites (demo)",dish:"Classic Burger",cuisine:"Fast Food",price:149,diet:"No preference",meal:"Late Night",zone:"Hostel Zone B",available:false}
+ ],
+ experiments:[
+  {id:1,name:"Student Paneer Meal Bowl",restaurant:"Campus Bites (demo)",price:129,target:"Dinner · North Indian · Hostel Zone A",days:14,ageDays:14,status:"completed",simulated:true,metrics:{orders:187,conversion:11.4,repeat:22,rating:4.3,contribution:28.4}},
+  {id:2,name:"Budget Breakfast Combo",restaurant:"South Corner (demo)",price:89,target:"Breakfast · South Indian · Hostel Zone A",days:14,ageDays:4,status:"running",simulated:true,live:{orders:38,conversion:9.1,rating:4.1}}
+ ],
+ research:[],
+ userVotes:[]
+};
+let db;
+try{db=JSON.parse(localStorage.getItem(KEY)||"null")||structuredClone(seed);}catch(e){db=structuredClone(seed)}
+let role="student",page="overview",pendingExp=null;
+
+/* ============ HELPERS ============ */
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function money(n){return "₹"+Number(n).toLocaleString("en-IN")}
+function persist(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function toast(s){let t=document.getElementById("toast");t.textContent=s;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600)}
+function kpi(label,value,hint){return '<div class="card"><div class="statlabel">'+esc(label)+'</div><div class="stat">'+value+'</div><div class="hint">'+esc(hint)+'</div></div>'}
+function bars(data){let max=Math.max(1,...data.map(x=>x[1]));return '<div class="chartbars">'+data.map(x=>'<div class="chartrow"><span>'+esc(x[0])+'</span><div class="bar"><i style="width:'+Math.max(3,x[1]/max*100)+'%"></i></div><b>'+x[1]+'</b></div>').join("")+'</div>'}
+function badge(t,cls){return '<span class="badge '+(cls||"")+'">'+esc(t)+'</span>'}
+function table(headers,rows){return '<div class="tablewrap"><table class="table"><thead><tr>'+headers.map(h=>"<th>"+esc(h)+"</th>").join("")+'</tr></thead><tbody>'+(rows.join("")||'<tr><td colspan="'+headers.length+'" class="empty">No records yet.</td></tr>')+'</tbody></table></div>'}
+
+/* ============ DOMAIN LOGIC ============ */
+function band(n){return Math.round(n/50)*50}
+function normaliseFood(s){
+ return String(s.food||"").normalize("NFKC").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim().replace(/\s+/g," ");
+}
+function clusterKey(s){return [normaliseFood(s),s.meal,s.cuisine,s.diet,s.zone,band(s.min),band(s.max),s.time].join("|")}
+function clusters(){
+ let map={};
+ db.submissions.forEach(s=>{let k=clusterKey(s);
+  if(!map[k])map[k]={key:k,food:s.food,meal:s.meal,cuisine:s.cuisine,diet:s.diet,zone:s.zone,min:s.min,max:s.max,time:s.time,count:0,items:[],baseVotes:0};
+  map[k].count++;map[k].items.push(s);map[k].baseVotes+=s.votes||0;});
+ let out=Object.values(map);
+ out.forEach(c=>{c.interest=c.baseVotes+(db.userVotes.includes(c.key)?1:0)});
+ out.sort((a,b)=>b.interest-a.interest);
+ return out;
+}
+function gapFor(c){
+ let eligible=db.menu.filter(m=>m.cuisine===c.cuisine&&m.meal===c.meal&&m.price>=c.min&&m.price<=c.max&&m.available);
+ if(eligible.length)return{status:"served",label:"Served in demo menu",matches:eligible};
+ let similar=db.menu.filter(m=>m.cuisine===c.cuisine&&m.meal===c.meal&&m.available);
+ if(similar.length)return{status:"price",label:"Menu found, outside requested budget",matches:similar};
+ return{status:"unmatched",label:"No match in current demo menu subset",matches:[]};
+}
+function scoreFor(c){
+ let g=gapFor(c);
+ let V=Math.min(100,Math.round(c.interest/1.2));
+ // Submission count is only a repeated-signal proxy; without verified accounts it is not unique-student reach.
+ let R=Math.min(100,c.count*30);
+ // 1–5 stated likelihood-to-buy scale mapped to 20–100. Missing legacy/demo responses remain neutral.
+ let stated=c.items.map(x=>Number(x.willingness)).filter(x=>Number.isFinite(x)&&x>=1&&x<=5);
+ let W=stated.length?Math.round(stated.reduce((a,b)=>a+b,0)/stated.length*20):50;
+ let G=g.status==="served"?15:g.status==="price"?60:100;
+ // Feasibility cannot be inferred from diet type; keep neutral until a restaurant validates costs/capacity.
+ let F=50;
+ let D=Math.round(.30*V+.25*R+.20*W+.15*G+.10*F);
+ return{V,R,W,G,F,D};
+}
+function extractTags(s){
+ let text=((s.food||"")+" "+(s.problem||"")+" "+(s.didInstead||"")).toLowerCase();let t=[];
+ if(/(paneer|dal|mutton|chicken|biryani|bowl|thali|momos|noodles)/.test(text))t.push("specific dish");
+ if(/(veg|vegetarian|vegan|jain|protein|healthy)/.test(text))t.push("diet signal");
+ if(/(budget|affordable|cheap|₹|\d{2,3})/.test(text))t.push("budget signal");
+ if(/(breakfast|lunch|afternoon|tea|snack|dinner|late|night)/.test(text))t.push("time-of-day");
+ if(/(hostel|academic|gate|library|class|college)/.test(text))t.push("location signal");
+ if(/(skip|couldn.t find|unavailable|too expensive|instead|elsewhere)/.test(text))t.push("lost-demand signal");
+ if(!t.length)t.push("general request");
+ return t;
+}
+function simulateMetrics(D,price,days,age){
+ let total=15+Math.round(D*0.9);
+ let frac=age/days;
+ return{
+  orders:Math.round(total*frac),
+  conversion:+(6+D/15).toFixed(1),
+  repeat:age>=days?+(8+D/12).toFixed(0):null,
+  rating:+(3.8+Math.min(.6,D/100)).toFixed(1),
+  contribution:+(price*0.22).toFixed(1)
+ };
+}
+
+/* ============ ACTIONS ============ */
+function switchRole(r){role=r;page="overview";pendingExp=null;render()}
+function go(p){page=p;render();window.scrollTo(0,0)}
+function resetDemo(){if(confirm("Reset all Campus Menu Lab demo data to the original synthetic seed?")){db=structuredClone(seed);persist();toast("Demo reset.")}}
+function exportData(){let blob=new Blob([JSON.stringify(db,null,1)],{type:"application/json"});let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="campus-menu-lab-data.json";a.click();toast("Dataset exported as JSON.")}
+function importData(){let input=document.createElement("input");input.type="file";input.accept=".json";
+ input.onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();
+  r.onload=ev=>{try{let d=JSON.parse(ev.target.result);
+   if(!Array.isArray(d.submissions)||!Array.isArray(d.menu)||!Array.isArray(d.experiments))throw new Error("unrecognised file structure");
+   d.userVotes=Array.isArray(d.userVotes)?d.userVotes:[];d.research=Array.isArray(d.research)?d.research:[];
+   db=d;persist();toast("Dataset imported.");}catch(err){toast("Import failed: "+err.message)}};
+  r.readAsText(f)};
+ input.click()}
+function vote(key){let i=db.userVotes.indexOf(key);if(i>=0)db.userVotes.splice(i,1);else db.userVotes.push(key);persist()}
+function submitDemand(e){
+ e.preventDefault();let f=new FormData(e.target);
+ let min=+f.get("min"),max=+f.get("max");
+ if(max<min){toast("Maximum budget must be at least the minimum.");return}
+ let sub={id:Date.now(),food:f.get("food")||"(unspecified)",cuisine:f.get("cuisine"),diet:f.get("diet"),min,max,
+  meal:f.get("meal"),zone:f.get("zone"),time:f.get("time"),fulfil:f.get("fulfil"),willingness:+f.get("willingness"),
+  problem:f.get("problem"),didInstead:f.get("didInstead"),votes:0,user:f.get("anon")?"Anonymous":"You",source:"Current session",created:"Just now"};
+ db.submissions.unshift(sub);persist();
+ let tags=extractTags(sub);
+ toast("Demand recorded. AI (demo) extracted: "+tags.join(", ")+".");go("feed");
+}
+function proposeExp(key){pendingExp=key;go("experiments");setTimeout(()=>{
+ let c=clusters().find(x=>x.key===key);if(!c||!document.getElementById("expCuisine"))return;
+ const cuisineSelect=document.getElementById("expCuisineSel");
+ const mealSelect=document.getElementById("expMeal");
+ if(cuisineSelect)cuisineSelect.value=c.cuisine;
+ if(mealSelect)mealSelect.value=c.meal;
+ document.getElementById("expPrice").value=Math.round((c.min+c.max)/2);
+ document.getElementById("expName").value="Campus "+c.cuisine+" "+c.meal+" Combo";
+ document.getElementById("expTarget").value=c.cuisine+" · "+c.meal+" · "+c.zone;
+},0)}
+function createExperiment(e){
+ e.preventDefault();let f=new FormData(e.target);
+ let c=(pendingExp&&clusters().find(x=>x.key===pendingExp))||clusters().find(x=>x.cuisine===f.get("cuisine")&&x.meal===f.get("meal"))||clusters()[0];
+ let D=c?scoreFor(c).D:50;
+ let days=+f.get("days")||14;
+ let ex={id:Date.now(),name:f.get("name"),restaurant:f.get("restaurant"),price:+f.get("price"),target:f.get("cuisine")+" · "+f.get("meal"),days,ageDays:1,status:"running",simulated:true,live:simulateMetrics(D,+f.get("price"),days,1)};
+ db.experiments.unshift(ex);pendingExp=null;persist();
+ toast("Experiment created. Simulated results will track over its "+days+"-day window.");
+}
+
+/* ============ SHARED VIEW PARTS ============ */
+function clusterCard(c,showScore){
+ let g=gapFor(c);let s=scoreFor(c);
+ let voted=db.userVotes.includes(c.key);
+ let top=c.items[0];
+ let tags=extractTags(top);
+ let h='<div class="feeditem"><div><b>'+esc(c.food)+' · '+esc(c.meal)+'</b><small>'+esc(c.cuisine)+(c.diet!=="No preference"?' · '+esc(c.diet):"")+'</small>';
+ h+='<small>'+c.count+' signal(s) · '+money(c.min)+'–'+money(c.max)+' · '+esc(c.time)+' · '+esc(c.zone)+'</small>';
+ h+='<div class="legend">';
+ h+=badge(g.status==="served"?"Served in menu":g.status==="price"?"Budget gap":"No match found",g.status==="served"?"green":g.status==="price"?"orange":"red");
+ if(showScore)h+=badge("Demand score "+s.D, s.D>=70?"green":"grey");
+ h+='</div>';
+ if(tags.length)h+='<div class="legend">'+tags.map(t=>'<span class="chip ai">'+esc(t)+'</span>').join("")+'<span class="hint">AI tags (demo NLP)</span></div>';
+ h+='</div><div class="votebtn'+(voted?" voted":"")+'" onclick="vote(\''+esc(c.key).replace(/'/g,"&#39;")+'\')">'+(voted?"▲":"△")+'<span>demo interest '+c.interest+'</span></div></div>';
+ return h;
+}
+function scoreBox(c){
+ let s=scoreFor(c);
+ let row=(l,w,v)=>'<div class="scoreline"><span>'+l+'</span><div class="bar"><i style="width:'+v+'%"></i></div><b>'+v+'</b></div>';
+ return '<div class="scorebox"><div style="display:flex;justify-content:space-between;align-items:center"><div><span class="statlabel">DEMAND SCORE · D = .30V + .25R + .20W + .15G + .10F</span><div class="bigscore" style="color:var(--o)">'+s.D+'</div></div>'+badge(s.D>=70?"High priority":s.D>=40?"Medium priority":"Watch","orange")+'</div>'+row("V · Interest",".30",s.V)+row("R · Signal volume*",".25",s.R)+row("W · Stated intent",".20",s.W)+row("G · Menu gap",".15",s.G)+row("F · Feasibility*",".10",s.F)+'<div class="hint">*R is request-count proxy, not verified unique-student repetition. F is neutral until a restaurant validates operational feasibility.</div></div>';
+}
+function expCard(ex){
+ let h='<div class="expcard"><div class="cardhead" style="margin-bottom:6px"><div><b style="font-size:14px">'+esc(ex.name)+'</b><div class="hint">'+esc(ex.restaurant)+' · target '+money(ex.price)+'</div></div>'+badge(ex.status==="completed"?"Completed (simulated)":"Running · day "+ex.ageDays+" of "+ex.days,ex.status==="completed"?"green":"orange")+'</div>';
+ h+='<div class="hint" style="margin:6px 0">Target: '+esc(ex.target)+'</div>';
+ let m=ex.status==="completed"?ex.metrics:ex.live;
+ if(m){
+  h+='<div class="metricgrid">';
+  h+='<div class="metric"><b>'+m.orders+'</b><small>ORDERS (SIM)</small></div>';
+  h+='<div class="metric"><b>'+(m.conversion??"—")+(m.conversion!=null?"%":"")+'</b><small>CONVERSION (SIM)</small></div>';
+  h+='<div class="metric"><b>'+(m.repeat!=null?m.repeat+"%":"—")+'</b><small>REPEAT PURCHASES</small></div>';
+  if(ex.status==="completed"){h+='<div class="metric"><b>'+m.rating+'</b><small>AVG RATING (SIM)</small></div><div class="metric"><b>'+money(m.contribution)+'</b><small>CONTRIB/ORDER (SIM)</small></div><div class="metric"><b>'+money(m.orders*ex.price)+'</b><small>GROSS ORDER VALUE</small></div>'}
+  h+='</div>';
+ }
+ h+='<div class="hint">All figures are simulated for demonstration — not live Swiggy transactions.</div></div>';
+ return h;
+}
+
+/* ============ STUDENT PAGES ============ */
+function studentPage(p){
+ if(p==="overview"){
+  let cs=clusters();let mine=db.submissions.filter(s=>s.source==="Current session");
+  return '<div class="hero"><div><span class="badge orange">DIT UNIVERSITY · CAMPUS PULSE</span><h2>What are you <span class="accent">craving today?</span></h2><p>Tell us what you wanted to eat, your budget and when. Campus Menu Lab groups these signals, finds menu gaps, and puts demand-backed opportunities in front of restaurants.</p><div class="actions"><button onclick="go(\'submit\')">＋ Submit demand</button><button class="alt" onclick="go(\'feed\')">Browse demand feed</button></div></div><div class="heroart">🍜</div></div>'
+  +'<div class="grid stats">'+kpi("DEMAND SIGNALS",db.submissions.length,"Synthetic seed + this session")+kpi("ACTIVE CLUSTERS",cs.length,"Grouped by meal, cuisine, budget, zone")+kpi("TOP CLUSTER INTEREST",cs[0]?cs[0].interest:"—","Sum of reported interest")+kpi("MY SUBMISSIONS",mine.length,"Recorded in this browser")+'</div>'
+  +'<div class="grid two"><div class="card"><div class="cardhead"><div class="ctitle">Top demand clusters on campus</div>'+badge("Vote to signal interest","blue")+'</div><div class="feed">'+cs.slice(0,4).map(c=>clusterCard(c,false)).join("")+'</div></div>'
+  +'<div class="card"><div class="cardhead"><div class="ctitle">Menu experiments live on campus</div>'+badge("Simulated","orange")+'</div><div class="feed" style="display:grid;gap:12px">'+(db.experiments.slice(0,2).map(expCard).join("")||'<div class="empty">No experiments yet.</div>')+'</div></div></div>'
+  +'<div class="notice">Privacy note: only aggregated, cluster-level signals are shared with restaurants. Individual submissions and votes are not exposed to partner dashboards.</div>';
+ }
+ if(p==="submit"){
+  let sel=(arr,first)=>arr.map((x,i)=>'<option'+(i===0&&first?" selected":"")+'>'+x+'</option>').join("");
+  return '<div class="card"><div class="cardhead"><div class="ctitle">Report a food demand</div>'+badge("Takes ~45 seconds","blue")+'</div>'
+  +'<form onsubmit="submitDemand(event)"><div class="formgrid">'
+  +'<div class="field"><label>FOOD / DISH YOU WANTED</label><input name="food" required placeholder="e.g. high-protein chicken rice bowl"></div>'
+  +'<div class="field"><label>CUISINE / CATEGORY</label><select name="cuisine" required>'+sel(["North Indian","South Indian","Chinese","Italian","Fast Food","Street Food","Desserts","Other"])+'</select></div>'
+  +'<div class="field"><label>DIETARY PREFERENCE (OPTIONAL)</label><select name="diet">'+sel(["No preference","Vegetarian","Vegan","Non-vegetarian","Eggetarian","Jain"])+'</select></div>'
+  +'<div class="field"><label>MEAL</label><select name="meal">'+sel(["Breakfast","Lunch","Evening Snacks","Dinner","Late Night"])+'</select></div>'
+  +'<div class="field"><label>BUDGET RANGE — MIN (₹)</label><input type="number" name="min" min="0" value="100" required></div>'
+  +'<div class="field"><label>BUDGET RANGE — MAX (₹)</label><input type="number" name="max" min="1" value="150" required></div>'
+  +'<div class="field"><label>CAMPUS ZONE</label><select name="zone">'+sel(["Hostel Zone A","Hostel Zone B","Academic Block","Main Gate","Library Zone"])+'</select></div>'
+  +'<div class="field"><label>PREFERRED TIME WINDOW</label><select name="time">'+sel(["7 AM–9 AM","9 AM–11 AM","1 PM–3 PM","5 PM–7 PM","7 PM–9 PM","10 PM–12 AM"])+'</select></div>'
+  +'<div class="field"><label>FULFILMENT PREFERENCE</label><select name="fulfil">'+sel(["Delivery","Takeaway","Dine-out"])+'</select></div>'
+  +'<div class="field"><label>IF AVAILABLE AT THIS BUDGET, HOW LIKELY WOULD YOU BE TO BUY IT?</label><select name="willingness" required><option value="1">Very unlikely</option><option value="2">Unlikely</option><option value="3" selected>Not sure / maybe</option><option value="4">Likely</option><option value="5">Very likely</option></select></div>'
+  +'<div class="field wide"><label>WHAT DID YOU FAIL TO FIND? (FREE TEXT)</label><textarea name="problem" placeholder="e.g. protein-rich meals above my budget; closest options cost ₹200+..."></textarea></div>'
+  +'<div class="field wide"><label>WHAT DID YOU DO INSTEAD?</label><input name="didInstead" placeholder="ordered elsewhere / local vendor / skipped..."></div>'
+  +'<div class="field wide"><label><input type="checkbox" name="anon" style="width:auto;margin-right:7px">Share anonymously in aggregated insights</label></div>'
+  +'</div><div class="actions"><button type="submit">Record demand →</button><button type="reset" class="alt">Clear</button></div></form>'
+  +'<div class="notice">Your text is analysed by demo-grade NLP (keyword extraction). The production design uses LLM + semantic embeddings for robust classification. No GPS permission is requested.</div></div>';
+ }
+ if(p==="feed"){
+  return '<div class="card"><div class="cardhead"><div class="ctitle">Aggregated demand feed</div>'+badge("One demo vote per cluster / browser","blue")+'</div>'
+  +'<div class="actions" style="margin-bottom:12px"><select id="feedMeal" onchange="render()" style="max-width:190px"><option>All meals</option>'+["Breakfast","Lunch","Evening Snacks","Dinner","Late Night"].map(x=>"<option>"+x+"</option>").join("")+'</select><select id="feedCuis" onchange="render()" style="max-width:190px"><option>All cuisines</option>'+[...new Set(db.submissions.map(s=>s.cuisine))].map(x=>"<option>"+esc(x)+"</option>").join("")+'</select></div>'
+  +feedClusters()
+  +'<div class="notice">Seed interest is synthetic. Your vote is stored only in this browser (there is no account or shared backend), one vote per cluster. A vote or stated likelihood is not a purchase commitment; verified purchases remain separate.</div></div>';
+ }
+ if(p==="discovery"){
+  return '<div class="card"><div class="cardhead"><div class="ctitle">Discovery — demo menu + live experiments</div>'+badge("Synthetic data","orange")+'</div>'
+  +'<div class="formgrid" style="grid-template-columns:repeat(3,1fr)"><div class="field"><label>SEARCH</label><input id="dSearch" placeholder="paneer, noodles..." oninput="renderDiscovery()"></div><div class="field"><label>MAX BUDGET</label><input id="dMax" type="number" value="250" oninput="renderDiscovery()"></div><div class="field"><label>MEAL</label><select id="dMeal" onchange="renderDiscovery()"><option>All</option>'+["Breakfast","Lunch","Dinner","Late Night"].map(x=>"<option>"+x+"</option>").join("")+'</select></div></div>'
+  +'<div id="discoveryResults" class="grid three"></div>'
+  +'<div class="notice">Menu items are fictional demonstration data. Experiment items are simulated. No live Swiggy search, pricing or availability is connected in this build.</div></div>';
+ }
+ if(p==="activity"){
+  let mine=db.submissions.filter(s=>s.user==="You"||s.source==="Current session");
+  return '<div class="card"><div class="ctitle">My demand submissions</div>'
+  +table(["Dish","Meal","Budget","Did instead","Status"],mine.map(s=>'<tr><td>'+esc(s.food)+'</td><td>'+esc(s.meal)+'</td><td>'+money(s.min)+'–'+money(s.max)+'</td><td>'+esc(s.didInstead||"—")+'</td><td>'+badge("Recorded","green")+'</td></tr>'))
+  +'<div style="margin-top:14px"><div class="ctitle" style="margin-bottom:8px">My votes</div><div class="legend">'+(db.userVotes.length?db.userVotes.map(k=>{let c=clusters().find(x=>x.key===k);return c?'<span class="chip">'+esc(c.cuisine)+' · '+esc(c.meal)+'</span>':""}).join(""):'<span class="hint">You have not voted on any cluster yet.</span>')+'</div></div>'
+  +'<div class="notice">These are demand records, not placed food orders. No checkout or payment occurs in this prototype.</div></div>';
+ }
+ return '<div class="empty">Select a student workspace section.</div>';
+}
+function feedClusters(){
+ let cs=clusters();
+ let m=document.getElementById("feedMeal")?.value,z=document.getElementById("feedCuis")?.value;
+ if(m&&m!=="All meals")cs=cs.filter(c=>c.meal===m);
+ if(z&&z!=="All cuisines")cs=cs.filter(c=>c.cuisine===z);
+ return '<div class="feed">'+cs.map(c=>clusterCard(c,false)).join("")+'</div>'+'<div class="hint" style="margin-top:8px">'+cs.length+" cluster(s) shown, sorted by interest.</div>";
+}
+function renderDiscovery(){
+ let el=document.getElementById("discoveryResults");if(!el)return;
+ let q=(document.getElementById("dSearch")?.value||"").toLowerCase(),max=+(document.getElementById("dMax")?.value||99999),meal=document.getElementById("dMeal")?.value||"All";
+ let res=db.menu.filter(m=>(m.dish+" "+m.restaurant+" "+m.cuisine).toLowerCase().includes(q)&&m.price<=max&&(meal==="All"||m.meal===meal));
+ let exps=db.experiments.filter(m=>meal==="All"||m.target.split("·")[1]?.trim()===meal).map(m=>({...m,dish:m.name,available:m.status!=="closed",experiment:true}));
+ let all=[...res.filter(m=>m.available||true),...exps];
+ el.innerHTML=all.map(m=>{
+  if(m.experiment)return '<div class="opportunity"><div style="font-size:24px;margin-bottom:6px">🧪</div><h4>'+esc(m.dish)+'</h4><p>'+esc(m.restaurant)+' · <b>menu experiment</b></p><div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0"><b>'+money(m.price)+'</b>'+badge(m.status==="completed"?"Completed (sim)":"Running · day "+m.ageDays,"orange")+'</div><p>Served as part of a demand-backed pilot. Results are simulated in this demo.</p></div>';
+  return '<div class="opportunity"><div style="font-size:24px;margin-bottom:6px">🍽️</div><h4>'+esc(m.dish)+'</h4><p>'+esc(m.restaurant)+' · '+esc(m.cuisine)+'</p><div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0"><b>'+money(m.price)+'</b>'+badge(m.available?"Demo available":"Not currently available",m.available?"green":"grey")+'</div><p>'+esc(m.meal)+' · '+esc(m.diet)+' · '+esc(m.zone)+'</p></div>';
+ }).join("")||'<div class="empty">No demo matches. This does not prove such an option does not exist on Swiggy.</div>';
+}
+
+/* ============ RESTAURANT PAGES ============ */
+function restaurantPage(p){
+ if(p==="opps"){
+  let cs=clusters().filter(c=>scoreFor(c).D>=30);
+  return '<div class="card"><div class="cardhead"><div class="ctitle">Demand opportunities around your service area</div>'+badge("Rule-based scoring · demo","orange")+'</div>'
+  +'<div class="hint" style="margin-bottom:12px">Opportunities are aggregated demo clusters. Scores use synthetic seed interest plus browser-local votes, stated likelihood-to-buy and a limited demo menu. Feasibility is neutral until a restaurant validates it. Individual student identity is not verified. Click "Build experiment" to pre-fill the experiment form.</div>'
+  +'<div class="feed">'+cs.map(c=>{let g=gapFor(c);
+    return '<div class="feeditem" style="align-items:flex-start"><div style="flex:1"><b style="font-size:14px">'+esc(c.cuisine)+' · '+esc(c.meal)+(c.diet!=="No preference"?" · "+esc(c.diet):"")+'</b>'
+    +'<small>'+c.count+' signal(s) · interest '+c.interest+' · '+money(c.min)+'–'+money(c.max)+' · '+esc(c.time)+' · '+esc(c.zone)+'</small>'
+    +scoreBox(c)
+    +'<div class="legend">'+badge(g.label,g.status==="served"?"green":g.status==="price"?"orange":"red")
+    +(g.matches.length?'<span class="hint">Closest: '+g.matches.slice(0,2).map(m=>esc(m.dish)+" ("+money(m.price)+")").join(", ")+"</span>":"")+'</div>'
+    +'<div class="actions" style="margin-top:8px"><button class="sm" onclick="proposeExp(\''+esc(c.key).replace(/'/g,"&#39;")+'\')">Build experiment</button></div></div></div>';
+  }).join("")+'</div></div>';
+ }
+ if(p==="experiments"){
+  let c=pendingExp?clusters().find(x=>x.key===pendingExp):null;
+  let preName=c?"Campus "+c.cuisine+" "+c.meal+" Combo":"",prePrice=c?Math.round((c.min+c.max)/2):139,preCui=c?c.cuisine:"North Indian",preMeal=c?c.meal:"Dinner";
+  let rests=[...new Set(db.menu.map(m=>m.restaurant))];
+  return '<div class="grid two" style="margin-bottom:14px">'
+  +'<div class="card"><div class="cardhead"><div class="ctitle">Create a menu experiment</div>'+badge("Simulated launch","orange")+'</div>'
+  +'<form onsubmit="createExperiment(event)">'
+  +'<input type="hidden" id="expCuisine" value="'+esc(preCui)+'"><input type="hidden" id="expTarget">'
+  +'<div class="formgrid"><div class="field"><label>EXPERIMENT NAME</label><input id="expName" name="name" required value="'+esc(preName)+'"></div><div class="field"><label>RESTAURANT</label><select id="expRest" name="restaurant" required>'+rests.map(r=>"<option>"+esc(r)+"</option>").join("")+'</select></div>'
+  +'<div class="field"><label>TARGET PRICE (₹)</label><input id="expPrice" name="price" type="number" min="1" value="'+prePrice+'" required></div><div class="field"><label>TEST WINDOW (DAYS)</label><input id="expDays" name="days" type="number" min="3" value="14" required></div>'
+  +'<div class="field"><label>TARGET CUISINE</label><select id="expCuisineSel" name="cuisine" onchange="document.getElementById(\'expCuisine\').value=this.value">'+[...new Set(db.submissions.map(s=>s.cuisine))].map(x=>"<option>"+esc(x)+"</option>").join("")+'</select>'
+  +'<div class="field"><label>MEAL PERIOD</label><select id="expMeal" name="meal" onchange="document.getElementById(\'expCuisine\').value=document.getElementById(\'expCuisineSel\').value">'+["Breakfast","Lunch","Evening Snacks","Dinner","Late Night"].map(x=>"<option>"+x+"</option>").join("")+'</select></div></div>'
+  +'<button type="submit">Launch simulated experiment</button></form>'
+  +'<div class="notice">Launching records a simulated experiment with projected results based on the cluster demand score. Nothing is published to Swiggy and no inventory is committed.</div></div>'
+  +'<div class="card"><div class="cardhead"><div class="ctitle">Your experiments</div>'+badge("All results simulated","orange")+'</div><div style="display:grid;gap:12px">'+db.experiments.map(expCard).join("")+'</div></div></div>'
+  +'<div class="card"><div class="ctitle">How to read these numbers</div><ul class="sub"><li><b>Orders</b> are simulated order counts for the experiment window, not Swiggy transactions.</li><li><b>Conversion</b> = simulated order volume divided by simulated discovery exposure.</li><li><b>Repeat purchases</b> only appear after the experiment window completes.</li><li><b>Contribution/order</b> uses an assumed 22% contribution margin — replace with real cost data before any business decision.</li><li>A restaurant decides whether the item is feasible; the platform only informs the decision.</li></ul></div>';
+ }
+ if(p==="analytics"){
+  return '<div class="card"><div class="cardhead"><div class="ctitle">Demand analytics around your area</div>'+badge("Aggregate only","blue")+'</div>'
+  +'<div class="grid two"><div><div class="ctitle" style="margin-bottom:10px">Cuisine demand</div>'+bars(countBy("cuisine"))+'</div><div><div class="ctitle" style="margin-bottom:10px">Meal period</div>'+bars(countBy("meal"))+'</div></div>'
+  +'<div class="grid two" style="margin-top:14px"><div><div class="ctitle" style="margin-bottom:10px">Budget bands</div>'+bars(bandBudgets())+'</div><div><div class="ctitle" style="margin-bottom:10px">Zones</div>'+bars(countBy("zone"))+'</div></div>'
+  +'<div class="notice">No sales, competitor coverage or incremental-order data is connected. Demand signals are not purchase guarantees.</div></div>';
+ }
+ return '<div class="empty">Select a restaurant workspace section.</div>';
+}
+function countBy(k){let o={};db.submissions.forEach(s=>o[s[k]]=(o[s[k]]||0)+1);return Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([a,b])=>[a,b])}
+function bandBudgets(){let cs=db.submissions;return[["Below ₹80",cs.filter(c=>c.max<=80).length],["₹80–150",cs.filter(c=>c.max>80&&c.max<=150).length],["₹151–200",cs.filter(c=>c.max>150&&c.max<=200).length],["Above ₹200",cs.filter(c=>c.max>200).length]]}
+
+/* ============ SWIGGY PAGES ============ */
+function swiggyPage(p){
+ if(p==="overview"){
+  let cs=clusters();let simOrders=db.experiments.reduce((a,e)=>a+(e.status==="completed"?e.metrics.orders:(e.live?e.live.orders:0)),0);
+  return '<div class="hero"><div><span class="badge orange">SWIGGY BUSINESS INTELLIGENCE</span><h2>Where is demand <span class="accent">not converting?</span></h2><p>Campus Menu Lab connects student demand signals to menu experiments and (in the proposed production flow) to real Swiggy orders, so the business can test where to add supply.</p><div class="actions"><button onclick="go(\'econ\')">Model the economics →</button><button class="alt" onclick="go(\'exps\')">Experiment results</button></div></div><div class="heroart">📊</div></div>'
+  +'<div class="grid stats">'+kpi("DEMAND SIGNALS",db.submissions.length,"Synthetic + session records")+kpi("UNIQUE DEMO USERS",new Set(db.submissions.map(s=>s.user)).size,"Not verified unique students")+kpi("CLUSTERS",cs.length,"Derived from structured signals")+kpi("SIMULATED ORDERS",simOrders,"Across current experiments")+'</div>'
+  +'<div class="grid two"><div class="card"><div class="ctitle">Demand-to-commerce funnel</div><div class="funnel">'
+  +'<div><span>Demand signals</span><b>'+db.submissions.length+'</b></div><div><span>Qualified clusters</span><b>'+cs.length+'</b></div><div><span>Menu experiments</span><b>'+db.experiments.length+'</b></div><div><span>Simulated paid orders</span><b>'+simOrders+'</b></div></div>'
+  +'<p class="hint" style="margin-top:8px">In production, "simulated paid orders" is replaced by verified Swiggy transactions via authorised integrations. Stated demand, clicks, and paid orders are tracked as distinct events.</p></div>'
+  +'<div class="card"><div class="ctitle">Menu gap classification</div>'+bars([["Served in demo menu",cs.filter(c=>gapFor(c).status==="served").length],["Budget gap",cs.filter(c=>gapFor(c).status==="price").length],["No demo match",cs.filter(c=>gapFor(c).status==="unmatched").length]])+'<p class="hint" style="margin-top:8px">Gap status is computed against the small synthetic menu subset, not the live marketplace. A gap here is a hypothesis, not proof of market absence.</p></div></div>'
+  +'<div class="notice">No actual Swiggy order data, prices or conversion is connected in this demo. Do not present these figures as marketplace performance.</div>';
+ }
+ if(p==="econ"){
+  return '<div class="grid two"><div class="card"><div class="cardhead"><div class="ctitle">Incremental opportunity model</div>'+badge("Illustrative scenario","orange")+'</div>'
+  +'<div class="calc"><div class="field"><label>RESTAURANTS</label><input id="ecR" type="number" value="5" oninput="calcEcon()"></div><div class="field"><label>INCR. ORDERS / DAY</label><input id="ecO" type="number" value="20" oninput="calcEcon()"></div><div class="field"><label>AVG ORDER VALUE (₹)</label><input id="ecA" type="number" value="150" oninput="calcEcon()"></div><div class="field"><label>DAYS</label><input id="ecD" type="number" value="30" oninput="calcEcon()"></div></div>'
+  +'<div style="margin-top:16px"><span class="statlabel">MONTHLY INCREMENTAL GROSS ORDER VALUE</span><div class="resultbig" id="ecResult">'+money(5*20*150*30)+'</div>'
+  +'<div id="ecContrib" class="hint">Estimated incremental contribution (22% margin): '+money(Math.round(5*20*150*30*0.22))+' / month</div></div>'
+  +'<div class="notice">This is a scenario model, not a revenue forecast or validated result. It is gross order value, not Swiggy revenue. Orders must be genuinely incremental — cannibalised or switched orders must be measured and netted out.</div></div>'
+  +'<div class="card"><div class="ctitle">What a credible model must answer</div><ul class="sub"><li>Incremental vs. switched orders (cannibalisation rate)</li><li>Restaurant contribution margin on the new item</li><li>Swiggy-applicable revenue and promotional cost per order</li><li>Delivery and operational cost where delivery is the fulfilment mode</li><li>Repeat purchase behaviour after the experiment window</li><li>Customer acquisition attribution for first-time orderers</li></ul><div class="notice blue">In the pilot, each experiment is matched against a baseline window to isolate incrementality before any expansion decision.</div></div></div>';
+ }
+ if(p==="exps"){
+  return '<div class="card"><div class="cardhead"><div class="ctitle">Experiment leaderboard</div>'+badge("All results simulated","orange")+'</div>'
+  +table(["Experiment","Restaurant","Price","Status","Orders","Conversion","Repeat","Rating"],db.experiments.map(e=>{
+   let m=e.status==="completed"?e.metrics:e.live;
+   return '<tr><td><b>'+esc(e.name)+'</b><br><span class="hint">'+esc(e.target)+'</span></td><td>'+esc(e.restaurant)+'</td><td>'+money(e.price)+'</td><td>'+badge(e.status==="completed"?"Completed":"Day "+e.ageDays+"/"+e.days,e.status==="completed"?"green":"orange")+'</td><td>'+(m?m.orders:"—")+'</td><td>'+(m&&m.conversion!=null?m.conversion+"%":"—")+'</td><td>'+(m&&m.repeat!=null?m.repeat+"%":"—")+'</td><td>'+(m&&m.rating?m.rating:"—")+'</td></tr>';
+  }).join("")||"")
+  +'<div class="notice">A good experiment is not the one with the most votes. It is the one that produces profitable, repeatable purchases. Every figure above is simulated in this demo.</div></div>';
+ }
+ return '<div class="empty">Select a business intelligence section.</div>';
+}
+function calcEcon(){
+ let r=+document.getElementById("ecR").value||0,o=+document.getElementById("ecO").value||0,a=+document.getElementById("ecA").value||0,d=+document.getElementById("ecD").value||0;
+ document.getElementById("ecResult").textContent=money(r*o*a*d);
+ document.getElementById("ecContrib").textContent="Estimated incremental contribution (22% margin): "+money(Math.round(r*o*a*d*0.22))+" / period";
+}
+
+function researchFeed(){
+ if(!db.research.length)return '<div class="empty">No research entered yet. Do not present seed data as validation.</div>';
+ return db.research.map(r=>'<div class="feeditem"><div><b>'+esc(r.method)+' · n='+r.sample+'</b><small>'+esc(r.date)+' · '+esc(r.finding)+'</small><small>Limitations: '+esc(r.limits||"Not specified")+'</small></div>'+badge("Manually entered · unverified","blue")+'</div>').join("");
+}
+function matchCoverage(){
+ let cs=clusters();if(!cs.length)return 0;
+ let matched=cs.filter(c=>gapFor(c).matches.length).length;
+ return Math.round(matched/cs.length*100);
+}
+/* ============ ADMIN PAGES ============ */
+function adminPage(p){
+ if(p==="overview"){
+  let cs=clusters();let samples=db.research.reduce((a,r)=>a+(r.sample||0),0);
+  let covered=cs.length?Math.round(cs.filter(c=>gapFor(c).matches.length).length/cs.length*100):0;
+  return '<div class="hero"><div><span class="badge blue">CAMPUS OPERATIONS</span><h2>Your campus <span class="accent">food pulse.</span></h2><p>Monitor aggregated demand, the evidence register, and pilot measurement quality — without exposing individual student activity.</p><div class="actions"><button onclick="go(\'evidence\')">Open evidence register →</button></div></div><div class="heroart">🏫</div></div>'
+  +'<div class="grid stats">'+kpi("DEMAND RECORDS",db.submissions.length,"Demo records in this browser")+kpi("RESEARCH SAMPLES",samples,"From manually entered evidence")+kpi("MATCH COVERAGE",covered+"%","Against the small demo menu only")+kpi("EXPERIMENTS",db.experiments.length,"Simulated pilot activity")+'</div>'
+  +'<div class="grid two"><div class="card"><div class="ctitle">Cuisine demand</div>'+bars(countBy("cuisine"))+'</div><div class="card"><div class="ctitle">Zone demand</div>'+bars(countBy("zone"))+'</div></div>'
+  +'<div class="notice">Only aggregated cluster-level information is displayed. A production system should suppress small groups with an explicit privacy threshold.</div>';
+ }
+ if(p==="evidence"){
+  return '<div class="grid two"><div class="card"><div class="ctitle">Record primary research</div><form onsubmit="addResearch(event)"><div class="field"><label>METHOD</label><select name="method">'+["Student interview","Student survey","Restaurant interview","Campus observation","Prototype feedback"].map(x=>"<option>"+x+"</option>").join("")+'</select></div><div class="field"><label>SAMPLE SIZE</label><input name="sample" type="number" min="1" required></div><div class="field"><label>EVIDENCE DATE</label><input name="date" type="date" required></div><div class="field"><label>OBSERVATION / FINDING</label><textarea name="finding" required placeholder="Record what was actually observed."></textarea></div><div class="field"><label>LIMITATIONS</label><textarea name="limits" placeholder="Sampling bias, missing groups..."></textarea></div><button type="submit">Save evidence record</button></form><div class="notice">Evidence records are user-entered. The system deliberately distinguishes hypotheses from collected evidence.</div></div>'
+  +'<div class="card"><div class="ctitle">Evidence register</div><div class="feed">'+researchFeed()+'</div></div></div>';
+ }
+ if(p==="pilot"){
+  let covered=db.research.reduce((a,r)=>a+(r.sample||0),0);
+  return '<div class="card"><div class="cardhead"><div class="ctitle">Pilot scorecard — measurement framework</div>'+badge("Framework, not results","blue")+'</div>'
+  +'<div class="grid three" style="margin:12px 0">'+kpi("PARTICIPATION SAMPLE",covered,"Sum of entered research samples")+kpi("MATCH COVERAGE",matchCoverage()+"%","Against demo menu subset only")+kpi("REPEAT ENGAGEMENT","Not measured","Needs longitudinal data")+'</div>'
+  +'<h4>Recommended pilot measures</h4><ul class="sub"><li>Recruit participants across multiple campus zones, not one hostel block.</li><li>Interview 5–8 restaurant operators on capacity, pricing and minimum viable volume.</li><li>Track eligible recommendation views, clicks and verified completed orders as separate events.</li><li>Compare experiment windows against a baseline window before claiming incremental lift.</li><li>Calibrate the demand-score weights (.30/.25/.20/.15/.10) with pilot outcomes — they are proposed, not validated.</li></ul></div>';
+ }
+ if(p==="status"){
+  let rows=[["Core concept + 4 user roles","Defined","green"],["Student submission + demand clustering","Working in prototype (simulated AI)","orange"],["Menu gap detection","Working against demo menu subset","orange"],["Live menu / Swiggy data","Not connected","red"],["Restaurant partnerships","Not validated","red"],["Student demand (research-confirmed)","Not yet established","red"],["Incremental order impact","Hypothesis","red"],["Multi-campus scalability","Future","grey"]];
+  return '<div class="card"><div class="cardhead"><div class="ctitle">Evidence status — what is proven vs. what still needs proof</div>'+badge("Honesty layer","blue")+'</div>'
+  +table(["Component","Status",""],rows.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+badge(r[1],r[2])+'</td><td></td></tr>').join(""))
+  +'<div class="notice blue">Judging note: this demo shows the complete demand-to-experiment journey. Every simulated figure is labelled as such. The three proof jobs are: (1) confirm real student demand, (2) confirm restaurant willingness to act, (3) demonstrate incremental economics.</div></div>';
+ }
+ return '<div class="empty">Select an administrator section.</div>';
+}
+function addResearch(e){e.preventDefault();let f=new FormData(e.target);db.research.unshift({id:Date.now(),method:f.get("method"),sample:+f.get("sample"),date:f.get("date"),finding:f.get("finding"),limits:f.get("limits")});persist();toast("Evidence record saved. It is user-entered, not independently verified.")}
+
+/* ============ NAV + RENDER ============ */
+const NAVS={
+ student:[["overview","▦","Overview"],["submit","＋","Submit demand"],["feed","⌁","Demand feed"],["discovery","⌕","Discovery"],["activity","▤","My activity"]],
+ restaurant:[["opps","✦","Opportunities"],["experiments","🧪","Experiments"],["analytics","▥","Demand analytics"]],
+ swiggy:[["overview","▦","Overview"],["econ","↗","Economics"],["exps","▤","Experiments & results"]],
+ admin:[["overview","▦","Overview"],["evidence","▤","Evidence register"],["pilot","◷","Pilot scorecard"],["status","✓","Evidence status"]]
+};
+const TITLES={
+ overview:["Overview","Your workspace at a glance"],submit:["Submit demand","Report what you wanted to eat and what was missing."],
+ feed:["Demand feed","Aggregated clusters with interest voting."],discovery:["Discovery","Demo menu plus live (simulated) experiments."],
+ activity:["My activity","Your submissions and votes in this browser."],opps:["Opportunities","Scored, gap-checked demand clusters."],
+ experiments:["Experiments","Build and track menu experiments (simulated)."],analytics:["Demand analytics","Aggregate patterns around your service area."],
+ econ:["Economics","Model the incremental opportunity (illustrative)."],exps:["Experiments & results","Leaderboard across pilot experiments."],
+ evidence:["Evidence register","Separate hypotheses from recorded evidence."],pilot:["Pilot scorecard","Measurement framework for the DIT pilot."],
+ status:["Evidence status","What is proven, and what still needs proof."]
+};
+const ROLEDESC={student:"Student experience · DIT University pilot",restaurant:"Restaurant partner workspace · Demo merchant",swiggy:"Swiggy business intelligence · Campus portfolio",admin:"Campus administrator · DIT University"};
+function render(){
+ document.getElementById("nav").innerHTML=NAVS[role].map(([p,ic,n])=>'<button class="'+(page===p?"active":"")+'" onclick="go(\''+p+'\')"><span class="ic">'+ic+'</span><span class="txt">'+n+'</span></button>').join("");
+ document.getElementById("roleSelect").value=role;
+ let t=TITLES[page]||["Overview",""];
+ document.getElementById("pageTitle").textContent=t[0];
+ document.getElementById("pageSub").textContent=t[1];
+ document.getElementById("roleDesc").innerHTML="<b>"+esc(ROLEDESC[role])+"</b>";
+ let fn={student:studentPage,restaurant:restaurantPage,swiggy:swiggyPage,admin:adminPage}[role];
+ document.getElementById("views").innerHTML=fn(page);
+ if(role==="student"&&page==="discovery")renderDiscovery();
+ if(role==="swiggy"&&page==="econ")calcEcon();
+}
+render();
+</script>
+</body>
+</html>

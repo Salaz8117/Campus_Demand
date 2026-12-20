@@ -1,0 +1,249 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private workspace profile preferences for a signed-in Campus Menu Lab user (no PII email stored in profile doc).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "preferredRole": {
+          "type": "string",
+          "enum": ["student", "restaurant", "swiggy", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "preferredRole", "createdAt", "updatedAt"]
+    },
+    "DemandSubmission": {
+      "title": "DemandSubmission",
+      "description": "A structured student food demand signal synced to the authenticated user's workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "food": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "cuisine": {
+          "type": "string",
+          "enum": ["North Indian", "South Indian", "Chinese", "Italian", "Fast Food", "Street Food", "Desserts", "Other"]
+        },
+        "diet": {
+          "type": "string",
+          "enum": ["No preference", "Vegetarian", "Vegan", "Non-vegetarian", "Eggetarian", "Jain"]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "meal": {
+          "type": "string",
+          "enum": ["Breakfast", "Lunch", "Evening Snacks", "Dinner", "Late Night"]
+        },
+        "zone": {
+          "type": "string",
+          "enum": ["Hostel Zone A", "Hostel Zone B", "Academic Block", "Main Gate", "Library Zone"]
+        },
+        "time": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "fulfil": {
+          "type": "string",
+          "enum": ["Delivery", "Takeaway", "Dine-out"]
+        },
+        "willingness": {
+          "type": "number"
+        },
+        "problem": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "didInstead": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "anonymous": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "food", "cuisine", "diet", "min", "max", "meal", "zone", "time", "fulfil", "willingness", "problem", "didInstead", "anonymous", "createdAt"]
+    },
+    "ClusterVote": {
+      "title": "ClusterVote",
+      "description": "A user's interest signal vote on a specific demand cluster key.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clusterKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "clusterKey", "createdAt"]
+    },
+    "MenuExperiment": {
+      "title": "MenuExperiment",
+      "description": "A simulated restaurant menu experiment scoped to the authenticated user's workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "restaurant": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "price": {
+          "type": "number"
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "days": {
+          "type": "number"
+        },
+        "ageDays": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["running", "completed"]
+        },
+        "simulated": {
+          "type": "boolean"
+        },
+        "orders": {
+          "type": "number"
+        },
+        "conversion": {
+          "type": "number"
+        },
+        "rating": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "restaurant", "price", "target", "days", "ageDays", "status", "simulated", "orders", "conversion", "rating", "createdAt", "updatedAt"]
+    },
+    "ResearchRecord": {
+      "title": "ResearchRecord",
+      "description": "A manually entered, unverified primary research entry in the pilot evidence register.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "method": {
+          "type": "string",
+          "enum": ["Student interview", "Student survey", "Restaurant interview", "Campus observation", "Prototype feedback"]
+        },
+        "sample": {
+          "type": "number"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "finding": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "limits": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "method", "sample", "date", "finding", "limits", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private workspace preferences per authenticated user."
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/DemandSubmission" },
+      "description": "Student demand signals owned by the authenticated user."
+    },
+    "/votes/{voteId}": {
+      "schema": { "$ref": "#/entities/ClusterVote" },
+      "description": "Cluster interest votes owned by the authenticated user."
+    },
+    "/experiments/{experimentId}": {
+      "schema": { "$ref": "#/entities/MenuExperiment" },
+      "description": "Simulated menu experiments owned by the authenticated user."
+    },
+    "/research/{recordId}": {
+      "schema": { "$ref": "#/entities/ResearchRecord" },
+      "description": "Manually entered pilot evidence records owned by the authenticated user."
+    }
+  }
+}

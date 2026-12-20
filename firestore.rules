@@ -1,0 +1,175 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+    function isVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
+    function isOwner(ownerId) { return isSignedIn() && request.auth.uid == ownerId; }
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'rss26022105@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Blueprints (exact parity with firebase-blueprint.json)
+    function isValidUserProfile(data) {
+      return data.ownerId is string && isValidId(data.ownerId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.preferredRole in ['student', 'restaurant', 'swiggy', 'admin']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubmission(data) {
+      return data.ownerId is string && isValidId(data.ownerId)
+        && data.food is string && data.food.size() >= 1 && data.food.size() <= 160
+        && data.cuisine in ['North Indian', 'South Indian', 'Chinese', 'Italian', 'Fast Food', 'Street Food', 'Desserts', 'Other']
+        && data.diet in ['No preference', 'Vegetarian', 'Vegan', 'Non-vegetarian', 'Eggetarian', 'Jain']
+        && data.min is number && data.min >= 0 && data.min <= 10000
+        && data.max is number && data.max >= data.min && data.max <= 10000
+        && data.meal in ['Breakfast', 'Lunch', 'Evening Snacks', 'Dinner', 'Late Night']
+        && data.zone in ['Hostel Zone A', 'Hostel Zone B', 'Academic Block', 'Main Gate', 'Library Zone']
+        && data.time is string && data.time.size() >= 1 && data.time.size() <= 60
+        && data.fulfil in ['Delivery', 'Takeaway', 'Dine-out']
+        && data.willingness is number && data.willingness >= 1 && data.willingness <= 5
+        && data.problem is string && data.problem.size() <= 1200
+        && data.didInstead is string && data.didInstead.size() <= 300
+        && data.anonymous is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidVote(data) {
+      return data.ownerId is string && isValidId(data.ownerId)
+        && data.clusterKey is string && data.clusterKey.size() >= 1 && data.clusterKey.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    function isValidExperiment(data) {
+      return data.ownerId is string && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.restaurant is string && data.restaurant.size() >= 1 && data.restaurant.size() <= 160
+        && data.price is number && data.price >= 1 && data.price <= 10000
+        && data.target is string && data.target.size() >= 1 && data.target.size() <= 240
+        && data.days is number && data.days >= 3 && data.days <= 365
+        && data.ageDays is number && data.ageDays >= 0 && data.ageDays <= data.days
+        && data.status in ['running', 'completed']
+        && data.simulated is bool
+        && data.orders is number && data.orders >= 0 && data.orders <= 1000000
+        && data.conversion is number && data.conversion >= 0 && data.conversion <= 100
+        && data.rating is number && data.rating >= 0 && data.rating <= 5
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResearch(data) {
+      return data.ownerId is string && isValidId(data.ownerId)
+        && data.method in ['Student interview', 'Student survey', 'Restaurant interview', 'Campus observation', 'Prototype feedback']
+        && data.sample is number && data.sample >= 1 && data.sample <= 100000
+        && data.date is string && data.date.size() >= 4 && data.date.size() <= 32
+        && data.finding is string && data.finding.size() >= 1 && data.finding.size() <= 2000
+        && data.limits is string && data.limits.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    // Health probe collection (read-only)
+    match /test/connection {
+      allow get: if false;
+    }
+
+    // User profile preferences (owner-only, no PII email stored)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(userId) && isOwner(userId)
+        && incoming().keys().hasAll(['ownerId', 'displayName', 'preferredRole', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'displayName', 'preferredRole', 'createdAt', 'updatedAt'])
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && isValidUserProfile(incoming())
+        && (isOwner(userId) || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredRole', 'updatedAt']);
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // Demand submissions
+    match /submissions/{submissionId} {
+      allow get: if isValidId(submissionId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(submissionId)
+        && incoming().keys().hasAll(['ownerId', 'food', 'cuisine', 'diet', 'min', 'max', 'meal', 'zone', 'time', 'fulfil', 'willingness', 'problem', 'didInstead', 'anonymous', 'createdAt'])
+        && incoming().keys().hasOnly(['ownerId', 'food', 'cuisine', 'diet', 'min', 'max', 'meal', 'zone', 'time', 'fulfil', 'willingness', 'problem', 'didInstead', 'anonymous', 'createdAt'])
+        && isValidSubmission(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(submissionId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // Cluster interest votes
+    match /votes/{voteId} {
+      allow get: if isValidId(voteId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(voteId)
+        && incoming().keys().hasAll(['ownerId', 'clusterKey', 'createdAt'])
+        && incoming().keys().hasOnly(['ownerId', 'clusterKey', 'createdAt'])
+        && isValidVote(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(voteId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // Simulated menu experiments
+    match /experiments/{experimentId} {
+      allow get: if isValidId(experimentId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(experimentId)
+        && incoming().keys().hasAll(['ownerId', 'name', 'restaurant', 'price', 'target', 'days', 'ageDays', 'status', 'simulated', 'orders', 'conversion', 'rating', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'name', 'restaurant', 'price', 'target', 'days', 'ageDays', 'status', 'simulated', 'orders', 'conversion', 'rating', 'createdAt', 'updatedAt'])
+        && isValidExperiment(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(experimentId) && isValidExperiment(incoming())
+        && (isOwner(existing().ownerId) || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().status == 'running' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'ageDays', 'orders', 'conversion', 'rating', 'updatedAt']))
+        );
+      allow delete: if isVerified() && isValidId(experimentId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // Manually entered primary research evidence records
+    match /research/{recordId} {
+      allow get: if isValidId(recordId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(recordId)
+        && incoming().keys().hasAll(['ownerId', 'method', 'sample', 'date', 'finding', 'limits', 'createdAt'])
+        && incoming().keys().hasOnly(['ownerId', 'method', 'sample', 'date', 'finding', 'limits', 'createdAt'])
+        && isValidResearch(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(recordId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+  }
+}
