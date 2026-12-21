@@ -1,10 +1,12 @@
 import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   BarChart3,
   Database,
   FlaskConical,
+  Loader2,
+  Pause,
   Play,
   ShieldCheck,
   Sparkles,
@@ -23,6 +25,7 @@ import { useLab } from '../../context/LabContext';
 import { useNarration } from '../../context/NarrationContext';
 import { scoreFor } from '../../lib/domain';
 import type { RoleId } from '../../types/cml';
+import { BlurMorphIcon, MaskReveal, MICRO_FAST, STATE_SNAP } from '../ui/MotionPrimitives';
 
 const ConceptDataMorph = lazy(() =>
   import('../three/ConceptDataMorph').then((m) => ({ default: m.ConceptDataMorph }))
@@ -54,17 +57,41 @@ interface HorizontalJourneyProps {
 }
 
 function ChapterNarrationBtn({ chapterId }: { chapterId: ChapterId }) {
-  const { activeChapterId, isPlaying, playChapter, togglePlayPause } = useNarration();
-  const isThisPlaying = isPlaying && activeChapterId === chapterId;
+  const { playingChapterId, loadingChapterId, isPlaying, playChapter, togglePlayPause } =
+    useNarration();
+  const isThisPlaying = isPlaying && playingChapterId === chapterId;
+  const isThisLoading = loadingChapterId === chapterId;
+  const stateKey = isThisLoading ? 'loading' : isThisPlaying ? 'pause' : 'play';
+
   return (
-    <button
+    <motion.button
+      whileTap={{ scale: 0.96 }}
+      transition={MICRO_FAST}
       type="button"
       onClick={() => (isThisPlaying ? togglePlayPause() : playChapter(chapterId, 0))}
-      className="inline-flex cursor-pointer items-center gap-2 border-b border-current pb-1 text-xs font-medium whitespace-nowrap transition hover:text-[#D95F24]"
+      className={`inline-flex min-h-[38px] cursor-pointer items-center gap-2 border-b px-1 pb-1 text-xs font-medium whitespace-nowrap transition-colors ${
+        isThisPlaying || isThisLoading
+          ? 'border-[#D95F24] text-[#D95F24]'
+          : 'border-current hover:border-[#D95F24] hover:text-[#D95F24]'
+      }`}
     >
-      <Play className="h-3 w-3" />
-      <span>{isThisPlaying ? 'Pause narration' : 'Listen to this chapter'}</span>
-    </button>
+      <BlurMorphIcon iconKey={stateKey} className="inline-flex h-3.5 w-3.5 items-center justify-center">
+        {isThisLoading ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        ) : isThisPlaying ? (
+          <Pause className="h-3 w-3" />
+        ) : (
+          <Play className="h-3 w-3" />
+        )}
+      </BlurMorphIcon>
+      <span>
+        {isThisLoading
+          ? 'Preparing audio…'
+          : isThisPlaying
+          ? 'Pause narration'
+          : 'Listen to this chapter'}
+      </span>
+    </motion.button>
   );
 }
 
@@ -249,62 +276,88 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
                   <ChapterNarrationBtn chapterId="problem" />
                 </div>
 
-                <h2 className="mt-6 font-display text-[36px] font-normal leading-[1.06] tracking-[-0.025em] text-[#11100E] sm:text-[48px] lg:text-[52px]">
-                  A daily decision. <em className="italic">A bigger problem.</em>
-                </h2>
+                <MaskReveal>
+                  <h2 className="mt-6 font-display text-[36px] font-normal leading-[1.06] tracking-[-0.025em] text-[#11100E] sm:text-[48px] lg:text-[52px]">
+                    A daily decision. <em className="italic">A bigger problem.</em>
+                  </h2>
+                </MaskReveal>
 
                 <p className="mt-5 max-w-[520px] text-[15px] leading-[1.65] text-[#5E574C]">
                   Every evening across campus hostels, students ask the same question. Yet when the right meal is missing or priced out of reach, that unmet demand disappears without informing kitchens.
                 </p>
 
-                {/* Interactive Student Scenarios */}
+                {/* Interactive Student Scenarios — layoutId pill + Stage the Focus */}
                 <div className="mt-7 flex flex-wrap gap-2">
-                  {STUDENT_SCENARIOS.map((s, idx) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setScenarioIdx(idx)}
-                      className={`cursor-pointer border px-3.5 py-2 text-xs font-medium whitespace-nowrap transition ${
-                        idx === scenarioIdx
-                          ? 'border-[#11100E] bg-[#11100E] text-[#F5F1E8]'
-                          : 'border-[#11100E]/18 bg-transparent text-[#5E574C] hover:border-[#11100E] hover:text-[#11100E]'
-                      }`}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
+                  {STUDENT_SCENARIOS.map((s, idx) => {
+                    const active = idx === scenarioIdx;
+                    return (
+                      <motion.button
+                        whileTap={{ scale: 0.96 }}
+                        transition={MICRO_FAST}
+                        key={s.id}
+                        type="button"
+                        onClick={() => setScenarioIdx(idx)}
+                        className={`relative min-h-[40px] cursor-pointer border px-4 py-2 text-xs font-medium whitespace-nowrap transition-opacity ${
+                          active
+                            ? 'border-[#11100E] text-[#F5F1E8] opacity-100'
+                            : 'border-[#11100E]/18 bg-transparent text-[#5E574C] opacity-60 hover:border-[#11100E] hover:text-[#11100E] hover:opacity-100'
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="scenario-active-pill"
+                            transition={STATE_SNAP}
+                            className="absolute inset-0 bg-[#11100E]"
+                          />
+                        )}
+                        <span className="relative z-10">{s.label}</span>
+                      </motion.button>
+                    );
+                  })}
                 </div>
 
-                <div className="mt-5 border-t border-[#11100E]/14 pt-4">
-                  <div className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#D95F24]">
-                    {activeScenario.context}
-                  </div>
-                  <h3 className="mt-1.5 font-display text-xl font-normal text-[#11100E]">
-                    {activeScenario.headline}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#5E574C]">
-                    {activeScenario.detail}
-                  </p>
-                  <p className="mt-2 text-xs italic text-[#7A7265]">{activeScenario.gapSignal}</p>
+                <div className="mt-5 min-h-[126px] border-t border-[#11100E]/14 pt-4">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={activeScenario.id}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={STATE_SNAP}
+                    >
+                      <div className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#D95F24]">
+                        {activeScenario.context}
+                      </div>
+                      <h3 className="mt-1.5 font-display text-xl font-normal text-[#11100E]">
+                        {activeScenario.headline}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-[#5E574C]">
+                        {activeScenario.detail}
+                      </p>
+                      <p className="mt-2 text-xs italic text-[#7A7265]">{activeScenario.gapSignal}</p>
+                    </motion.div>
+                  </AnimatePresence>
                 </div>
               </div>
 
               <div className="lg:col-span-6">
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#24211C]">
-                  <img
-                    src={CH1_MEDIA}
-                    alt="Warm university campus evening dining space under amber lights"
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#11100E]/55 via-transparent to-transparent" />
-                  <div className="absolute bottom-4 left-5 right-5 flex items-end justify-between text-[#F5F1E8]">
-                    <span className="text-xs font-medium">Campus dining atmosphere</span>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#F5F1E8]/78">
-                      Illustrative scene
-                    </span>
+                <MaskReveal direction="left" delay={0.1}>
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#24211C]">
+                    <img
+                      src={CH1_MEDIA}
+                      alt="Warm university campus evening dining space under amber lights"
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#11100E]/55 via-transparent to-transparent" />
+                    <div className="absolute bottom-4 left-5 right-5 flex items-end justify-between text-[#F5F1E8]">
+                      <span className="text-xs font-medium">Campus dining atmosphere</span>
+                      <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#F5F1E8]/78">
+                        Illustrative scene
+                      </span>
+                    </div>
                   </div>
-                </div>
+                </MaskReveal>
               </div>
             </motion.div>
           </article>
@@ -320,14 +373,16 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
               className="mx-auto grid w-full max-w-[1260px] grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14"
             >
               <div className="order-2 lg:order-1 lg:col-span-5">
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#D5CBB7]">
-                  <img
-                    src={CH2_MEDIA}
-                    alt="Culinary research notebook, stoneware tasting bowls, and brass spoon on travertine"
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
+                <MaskReveal direction="right" delay={0.08}>
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#D5CBB7]">
+                    <img
+                      src={CH2_MEDIA}
+                      alt="Culinary research notebook, stoneware tasting bowls, and brass spoon on travertine"
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                </MaskReveal>
               </div>
 
               <div className="order-1 lg:order-2 lg:col-span-7">
@@ -338,9 +393,11 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
                   <ChapterNarrationBtn chapterId="gap" />
                 </div>
 
-                <h2 className="mt-6 font-display text-[36px] font-normal leading-[1.06] tracking-[-0.025em] text-[#11100E] sm:text-[48px] lg:text-[50px]">
-                  Before building the solution, <em className="italic">understand the problem.</em>
-                </h2>
+                <MaskReveal>
+                  <h2 className="mt-6 font-display text-[36px] font-normal leading-[1.06] tracking-[-0.025em] text-[#11100E] sm:text-[48px] lg:text-[50px]">
+                    Before building the solution, <em className="italic">understand the problem.</em>
+                  </h2>
+                </MaskReveal>
 
                 <p className="mt-4 max-w-[580px] text-[15px] leading-[1.65] text-[#5E574C]">
                   A credible food-tech pilot never disguises mock data as validated research. Campus Menu Lab keeps synthetic workspace records separate from real, manually logged field observations.
@@ -418,9 +475,11 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
                   <ChapterNarrationBtn chapterId="concept" />
                 </div>
 
-                <h2 className="mt-6 font-display text-[36px] font-normal leading-[1.06] tracking-[-0.025em] text-[#F5F1E8] sm:text-[48px] lg:text-[50px]">
-                  What if campus food could be <em className="italic">understood differently?</em>
-                </h2>
+                <MaskReveal>
+                  <h2 className="mt-6 font-display text-[36px] font-normal leading-[1.06] tracking-[-0.025em] text-[#F5F1E8] sm:text-[48px] lg:text-[50px]">
+                    What if campus food could be <em className="italic">understood differently?</em>
+                  </h2>
+                </MaskReveal>
 
                 <p className="mt-5 max-w-[520px] text-[15px] leading-[1.65] text-[#C9C1B4]">
                   Campus Menu Lab transforms scattered individual cravings into structured, explainable menu opportunities — linking students, kitchens, business analysts, and campus administrators around one shared model.
@@ -493,35 +552,51 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
 
               <div className="mt-6 grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
                 <div className="lg:col-span-5">
-                  <h2 className="font-display text-[36px] font-normal leading-[1.06] tracking-[-0.025em] text-[#11100E] sm:text-[46px]">
-                    From an idea <em className="italic">to an experience.</em>
-                  </h2>
+                  <MaskReveal>
+                    <h2 className="font-display text-[36px] font-normal leading-[1.06] tracking-[-0.025em] text-[#11100E] sm:text-[46px]">
+                      From an idea <em className="italic">to an experience.</em>
+                    </h2>
+                  </MaskReveal>
                   <p className="mt-4 text-[14.5px] leading-[1.65] text-[#5E574C]">
                     Every workflow below is live inside this application today — switch roles to preview what each stakeholder sees.
                   </p>
 
                   <div className="mt-7 divide-y divide-[#11100E]/12 border-y border-[#11100E]/12">
-                    {(['student', 'restaurant', 'swiggy', 'admin'] as RoleId[]).map((r) => (
-                      <button
-                        key={r}
-                        type="button"
-                        onClick={() => setProductTab(r)}
-                        className={`flex w-full cursor-pointer items-center justify-between py-3.5 text-left text-sm font-medium transition ${
-                          productTab === r
-                            ? 'text-[#D95F24]'
-                            : 'text-[#11100E] hover:text-[#D95F24]'
-                        }`}
-                      >
-                        <span>{productMeta[r].label}</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
-                    ))}
+                    {(['student', 'restaurant', 'swiggy', 'admin'] as RoleId[]).map((r) => {
+                      const active = productTab === r;
+                      return (
+                        <button
+                          key={r}
+                          type="button"
+                          onClick={() => setProductTab(r)}
+                          className={`relative flex min-h-[48px] w-full cursor-pointer items-center justify-between py-3.5 pl-3 text-left text-sm font-medium transition-opacity ${
+                            active
+                              ? 'text-[#D95F24] opacity-100'
+                              : 'text-[#11100E] opacity-55 hover:text-[#D95F24] hover:opacity-100'
+                          }`}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="product-role-indicator"
+                              transition={STATE_SNAP}
+                              className="absolute bottom-2 left-0 top-2 w-[2px] bg-[#D95F24]"
+                            />
+                          )}
+                          <span>{productMeta[r].label}</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
                 {/* Live Interactive Device Preview */}
                 <div className="lg:col-span-7">
-                  <div className="overflow-hidden border border-[#11100E]/16 bg-[#11100E] text-[#F5F1E8] shadow-xl">
+                  <motion.div
+                    layout
+                    transition={STATE_SNAP}
+                    className="overflow-hidden border border-[#11100E]/16 bg-[#11100E] text-[#F5F1E8] shadow-xl"
+                  >
                     <div className="flex items-center justify-between border-b border-[#F5F1E8]/12 bg-[#1B1915] px-5 py-3">
                       <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#C9C1B4]">
                         Campus Menu Lab · {currentProduct.label} View
@@ -532,37 +607,49 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
                     </div>
 
                     <div className="p-6 sm:p-8">
-                      <h3 className="font-display text-2xl font-normal leading-snug text-[#F5F1E8] sm:text-3xl">
-                        {currentProduct.title}
-                      </h3>
-                      <p className="mt-3 text-sm leading-relaxed text-[#C9C1B4]">
-                        {currentProduct.summary}
-                      </p>
-
-                      <ul className="mt-6 space-y-2.5 border-t border-[#F5F1E8]/12 pt-5 text-sm text-[#EAE2D3]">
-                        {currentProduct.points.map((pt, i) => (
-                          <li key={i} className="flex items-start gap-2.5">
-                            <span className="mt-2 h-1.5 w-1.5 shrink-0 bg-[#D95F24]" />
-                            <span>{pt}</span>
-                          </li>
-                        ))}
-                      </ul>
-
-                      <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-[#F5F1E8]/12 pt-5">
-                        <div className="font-mono text-xs tabular-nums text-[#C9C1B4]">
-                          {stats.clusters} clusters · Top score {stats.topScore} / 100
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => launchDashboard(productTab, currentProduct.page)}
-                          className="inline-flex cursor-pointer items-center gap-2 bg-[#D95F24] px-5 py-2.5 text-xs font-medium text-[#F5F1E8] transition hover:bg-[#B84D1B]"
+                      <AnimatePresence mode="wait">
+                        <motion.div
+                          key={productTab}
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -6 }}
+                          transition={STATE_SNAP}
                         >
-                          <span>{currentProduct.cta}</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
+                          <h3 className="font-display text-2xl font-normal leading-snug text-[#F5F1E8] sm:text-3xl">
+                            {currentProduct.title}
+                          </h3>
+                          <p className="mt-3 text-sm leading-relaxed text-[#C9C1B4]">
+                            {currentProduct.summary}
+                          </p>
+
+                          <ul className="mt-6 space-y-2.5 border-t border-[#F5F1E8]/12 pt-5 text-sm text-[#EAE2D3]">
+                            {currentProduct.points.map((pt, i) => (
+                              <li key={i} className="flex items-start gap-2.5">
+                                <span className="mt-2 h-1.5 w-1.5 shrink-0 bg-[#D95F24]" />
+                                <span>{pt}</span>
+                              </li>
+                            ))}
+                          </ul>
+
+                          <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-[#F5F1E8]/12 pt-5">
+                            <div className="font-mono text-xs tabular-nums text-[#C9C1B4]">
+                              {stats.clusters} clusters · Top score {stats.topScore} / 100
+                            </div>
+                            <motion.button
+                              whileTap={{ scale: 0.96 }}
+                              transition={MICRO_FAST}
+                              type="button"
+                              onClick={() => launchDashboard(productTab, currentProduct.page)}
+                              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 bg-[#D95F24] px-5 py-2.5 text-xs font-medium text-[#F5F1E8] transition-colors hover:bg-[#B84D1B]"
+                            >
+                              <span>{currentProduct.cta}</span>
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </motion.button>
+                          </div>
+                        </motion.div>
+                      </AnimatePresence>
                     </div>
-                  </div>
+                  </motion.div>
                 </div>
               </div>
             </motion.div>
@@ -611,13 +698,20 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
                         key={node.id}
                         type="button"
                         onClick={() => setActiveArchId(node.id)}
-                        className={`flex cursor-pointer flex-col justify-between border p-5 text-left transition ${
+                        className={`relative flex cursor-pointer flex-col justify-between border p-5 text-left transition-opacity ${
                           active
-                            ? 'border-[#D95F24] bg-[#24211C] text-[#F5F1E8]'
-                            : 'border-[#F5F1E8]/14 bg-[#11100E] text-[#C9C1B4] hover:border-[#F5F1E8]/35'
+                            ? 'border-transparent bg-[#24211C] text-[#F5F1E8] opacity-100'
+                            : 'border-[#F5F1E8]/14 bg-[#11100E] text-[#C9C1B4] opacity-55 hover:border-[#F5F1E8]/35 hover:opacity-100'
                         }`}
                       >
-                        <div>
+                        {active && (
+                          <motion.span
+                            layoutId="arch-active-frame"
+                            transition={STATE_SNAP}
+                            className="pointer-events-none absolute inset-0 border border-[#D95F24]"
+                          />
+                        )}
+                        <div className="relative z-10">
                           <div className="flex items-center justify-between">
                             <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#D95F24]">
                               {node.layer}
@@ -628,7 +722,7 @@ export const HorizontalJourney = forwardRef<HorizontalJourneyHandle, HorizontalJ
                             {node.name}
                           </h3>
                         </div>
-                        <div className="mt-4 font-mono text-[11px] text-[#A89F92]">
+                        <div className="relative z-10 mt-4 font-mono text-[11px] text-[#A89F92]">
                           {node.role}
                         </div>
                       </button>

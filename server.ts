@@ -100,8 +100,9 @@ interface CachedNarration {
   voice: string;
 }
 
-const MAX_CACHE_ENTRIES = 48;
+const MAX_CACHE_ENTRIES = 64;
 const narrationCache = new Map<string, CachedNarration>();
+const inFlightNarrations = new Map<string, Promise<CachedNarration>>();
 
 function setCachedNarration(key: string, value: CachedNarration) {
   if (narrationCache.size >= MAX_CACHE_ENTRIES) {
@@ -159,6 +160,60 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
+async function synthesizeGeminiNarration(
+  text: string,
+  preset: StudioVoicePreset
+): Promise<CachedNarration> {
+  const modelsToTry = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'];
+  let lastError: unknown;
+
+  for (const ttsModel of modelsToTry) {
+    try {
+      const interaction = await audioAi!.interactions.create({
+        model: ttsModel,
+        input: [
+          {
+            type: 'text',
+            text,
+            annotations: [
+              {
+                type: 'speech_metadata',
+                style: preset.stylePrompt,
+              },
+            ],
+          },
+        ],
+        response_format: { type: 'audio' },
+        generation_config: {
+          speech_config: [
+            {
+              language: 'en-US',
+              voice: preset.geminiVoice,
+            },
+          ],
+        },
+        store: false,
+      });
+
+      const audio = interaction.output_audio;
+      if (audio?.data) {
+        return {
+          buffer: Buffer.from(audio.data, 'base64'),
+          mimeType: 'audio/wav',
+          provider: 'gemini-tts',
+          model: ttsModel,
+          voice: preset.id,
+        };
+      }
+    } catch (err) {
+      lastError = err;
+      console.warn(`TTS model ${ttsModel} failed, trying fallback if available:`, err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  throw lastError || new Error('Studio voice model returned no audio output.');
+}
+
 // Studio-quality human voice narration via ElevenLabs (if ELEVENLABS_API_KEY is set) or Gemini 3.8 Flash TTS
 app.post('/api/narrate', async (req, res) => {
   const { text, voice } = req.body ?? {};
@@ -195,19 +250,35 @@ app.post('/api/narrate', async (req, res) => {
   const envElevenVoice = process.env.ELEVENLABS_VOICE_ID?.trim();
   const cacheKey = `${provider}:${voiceKey}:${provider === 'elevenlabs' ? envElevenVoice || preset.elevenLabsDefaultVoiceId : preset.geminiVoice}:${textHash}`;
 
+  const sendAudio = (entry: CachedNarration, cacheStatus: 'hit' | 'miss' | 'shared') => {
+    res.setHeader('Content-Type', entry.mimeType);
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('X-TTS-Provider', entry.provider);
+    res.setHeader('X-TTS-Model', entry.model);
+    res.setHeader('X-TTS-Voice', entry.voice);
+    res.setHeader('X-TTS-Cache', cacheStatus);
+    res.send(entry.buffer);
+  };
+
   const cached = narrationCache.get(cacheKey);
   if (cached) {
-    res.setHeader('Content-Type', cached.mimeType);
-    res.setHeader('Cache-Control', 'public, max-age=3600');
-    res.setHeader('X-TTS-Provider', cached.provider);
-    res.setHeader('X-TTS-Model', cached.model);
-    res.setHeader('X-TTS-Voice', cached.voice);
-    res.setHeader('X-TTS-Cache', 'hit');
-    res.send(cached.buffer);
+    sendAudio(cached, 'hit');
     return;
   }
 
-  try {
+  const pending = inFlightNarrations.get(cacheKey);
+  if (pending) {
+    try {
+      const entry = await pending;
+      sendAudio(entry, 'shared');
+    } catch (err) {
+      const parsed = extractErrorMessage(err);
+      res.status(parsed.status).json({ error: parsed.message });
+    }
+    return;
+  }
+
+  const job = (async (): Promise<CachedNarration> => {
     if (provider === 'elevenlabs' && elevenApiKey) {
       const targetVoiceId = envElevenVoice || preset.elevenLabsDefaultVoiceId;
       const response = await fetch(
@@ -238,92 +309,41 @@ app.post('/api/narrate', async (req, res) => {
           response.status === 401
             ? 'ElevenLabs API key was rejected. Check ELEVENLABS_API_KEY in Settings > Secrets.'
             : `ElevenLabs synthesis failed (${response.status}): ${errBody.slice(0, 240)}`;
-        res.status(response.status === 401 ? 401 : 502).json({ error: msg });
-        return;
+        const err = new Error(msg) as Error & { status?: number };
+        err.status = response.status === 401 ? 401 : 502;
+        throw err;
       }
 
       const arrayBuffer = await response.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
       if (!buffer.length) {
-        res.status(502).json({ error: 'ElevenLabs returned empty audio.' });
-        return;
+        throw new Error('ElevenLabs returned empty audio.');
       }
 
-      const entry: CachedNarration = {
+      return {
         buffer,
         mimeType: 'audio/mpeg',
         provider: 'elevenlabs',
         model: 'eleven_multilingual_v2',
         voice: preset.id,
       };
-      setCachedNarration(cacheKey, entry);
-
-      res.setHeader('Content-Type', entry.mimeType);
-      res.setHeader('Cache-Control', 'public, max-age=3600');
-      res.setHeader('X-TTS-Provider', entry.provider);
-      res.setHeader('X-TTS-Model', entry.model);
-      res.setHeader('X-TTS-Voice', entry.voice);
-      res.setHeader('X-TTS-Cache', 'miss');
-      res.send(entry.buffer);
-      return;
     }
 
-    // Default built-in studio narration using Gemini 3.8 Flash TTS on v1beta
-    const ttsModel = 'gemini-3.8-flash-tts';
-    const interaction = await audioAi!.interactions.create({
-      model: ttsModel,
-      input: [
-        {
-          type: 'text',
-          text: cleanedText,
-          annotations: [
-            {
-              type: 'speech_metadata',
-              style: preset.stylePrompt,
-            },
-          ],
-        },
-      ],
-      response_format: { type: 'audio' },
-      generation_config: {
-        speech_config: [
-          {
-            language: 'en-US',
-            voice: preset.geminiVoice,
-          },
-        ],
-      },
-      store: false,
-    });
+    return synthesizeGeminiNarration(cleanedText, preset);
+  })();
 
-    const audio = interaction.output_audio;
-    if (!audio?.data) {
-      res.status(502).json({ error: 'Studio voice model returned no audio output.' });
-      return;
-    }
+  inFlightNarrations.set(cacheKey, job);
 
-    // Unary Gemini 3.8 TTS returns a complete WAV file (RIFF header, 24kHz, mono, 16-bit)
-    const wavBuffer = Buffer.from(audio.data, 'base64');
-    const entry: CachedNarration = {
-      buffer: wavBuffer,
-      mimeType: 'audio/wav',
-      provider: 'gemini-tts',
-      model: ttsModel,
-      voice: preset.id,
-    };
+  try {
+    const entry = await job;
     setCachedNarration(cacheKey, entry);
-
-    res.setHeader('Content-Type', entry.mimeType);
-    res.setHeader('Cache-Control', 'public, max-age=3600');
-    res.setHeader('X-TTS-Provider', entry.provider);
-    res.setHeader('X-TTS-Model', entry.model);
-    res.setHeader('X-TTS-Voice', entry.voice);
-    res.setHeader('X-TTS-Cache', 'miss');
-    res.send(entry.buffer);
+    sendAudio(entry, 'miss');
   } catch (err) {
     const parsed = extractErrorMessage(err);
     console.error('Studio narration error:', parsed.message);
     res.status(parsed.status).json({ error: parsed.message });
+  } finally {
+    inFlightNarrations.delete(cacheKey);
   }
 });
 

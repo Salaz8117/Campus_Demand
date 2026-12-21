@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
-import { ArrowDown, ArrowRight, Headphones, Menu, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowDown, ArrowRight, Check, Headphones, Loader2, Menu, Pause, X } from 'lucide-react';
 import { HERO_MEDIA, type ChapterId } from '../data/storyContent';
 import { useLab } from '../context/LabContext';
 import { useNarration } from '../context/NarrationContext';
@@ -10,12 +10,13 @@ import {
   type HorizontalJourneyHandle,
 } from './story/HorizontalJourney';
 import { NarrationDock } from './narration/NarrationDock';
+import { BlurMorphIcon, MaskReveal, MICRO_FAST, STATE_SNAP } from './ui/MotionPrimitives';
 
+// Hick's Law: keep primary header concise and scannable (4 chapter anchors + 1 primary CTA)
 const TOP_NAV: { label: string; chapter: ChapterId }[] = [
   { label: 'Problem', chapter: 'problem' },
   { label: 'Concept', chapter: 'concept' },
   { label: 'Product', chapter: 'product' },
-  { label: 'Technology', chapter: 'architecture' },
   { label: 'Future', chapter: 'future' },
 ];
 
@@ -33,7 +34,9 @@ const CHAPTER_RAIL: { id: ChapterId; code: string; label: string }[] = [
 export function LandingPage() {
   const { launchDashboard, notify } = useLab();
   const {
-    activeChapterId,
+    visibleChapterId,
+    playingChapterId,
+    loadingChapterId,
     setActiveChapterId,
     isPlaying,
     playChapter,
@@ -46,11 +49,11 @@ export function LandingPage() {
   const [journeyProgress, setJourneyProgress] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Closing collaboration note form state
+  // Closing collaboration note form state (with pause-to-confirm feedback)
   const [noteName, setNoteName] = useState('');
   const [noteEmail, setNoteEmail] = useState('');
   const [noteMessage, setNoteMessage] = useState('');
-  const [noteSent, setNoteSent] = useState(false);
+  const [noteState, setNoteState] = useState<'idle' | 'saving' | 'saved'>('idle');
 
   useEffect(() => {
     const onScroll = () => {
@@ -93,8 +96,12 @@ export function LandingPage() {
       notify('Please enter your name and a valid email address.', 'error');
       return;
     }
-    setNoteSent(true);
-    notify('Note saved locally for this demo session (no email server connected).', 'success');
+    // Pause to confirm success: instant press feedback -> brief hold -> settled saved state
+    setNoteState('saving');
+    window.setTimeout(() => {
+      setNoteState('saved');
+      notify('Note saved locally for this demo session (no email server connected).', 'success');
+    }, 260);
   };
 
   return (
@@ -117,17 +124,19 @@ export function LandingPage() {
             Campus Menu Lab
           </button>
 
-          {/* Zone 2: 5 concise single-line links */}
+          {/* Zone 2: 4 concise single-line links (Hick's Law) */}
           <nav className="hidden items-center gap-7 md:flex" aria-label="Story chapters">
             {TOP_NAV.map((item) => {
-              const active = activeChapterId === item.chapter;
+              const active = visibleChapterId === item.chapter;
               return (
                 <button
                   key={item.chapter}
                   type="button"
                   onClick={() => navigateToChapter(item.chapter)}
                   className={`nav-link cursor-pointer text-[13px] font-medium whitespace-nowrap shrink-0 transition ${
-                    active ? 'text-[#D95F24]' : 'text-[#EAE2D3]/82 hover:text-[#F5F1E8]'
+                    active
+                      ? 'text-[#D95F24] opacity-100'
+                      : 'text-[#EAE2D3] opacity-72 hover:opacity-100'
                   }`}
                 >
                   {item.label}
@@ -138,21 +147,27 @@ export function LandingPage() {
 
           {/* Zone 3: 1 Primary Action */}
           <div className="flex items-center gap-3 shrink-0">
-            <button
+            <motion.button
+              whileTap={{ scale: 0.96 }}
+              transition={MICRO_FAST}
               type="button"
               onClick={() => launchDashboard('student')}
-              className="hidden cursor-pointer bg-[#D95F24] px-4 py-2 text-xs font-medium text-[#F5F1E8] whitespace-nowrap transition hover:bg-[#B84D1B] md:inline-flex"
+              className="hidden min-h-[38px] cursor-pointer items-center bg-[#D95F24] px-4 py-2 text-xs font-medium text-[#F5F1E8] whitespace-nowrap transition-colors hover:bg-[#B84D1B] md:inline-flex"
             >
               Open Lab
-            </button>
-            <button
+            </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.93 }}
+              transition={MICRO_FAST}
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center border border-[#F5F1E8]/22 text-[#F5F1E8] md:hidden"
+              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center border border-[#F5F1E8]/22 text-[#F5F1E8] md:hidden"
             >
-              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </button>
+              <BlurMorphIcon iconKey={mobileMenuOpen ? 'close' : 'menu'}>
+                {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              </BlurMorphIcon>
+            </motion.button>
           </div>
         </div>
 
@@ -195,20 +210,22 @@ export function LandingPage() {
         )}
       </header>
 
-      {/* Subtle right-edge chapter jump rail for single-page navigation */}
+      {/* Subtle right-edge chapter jump rail for single-page navigation (Stage the Focus) */}
       <nav
         aria-label="Jump to chapter"
         className="fixed right-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-2.5 xl:flex"
       >
         {CHAPTER_RAIL.map((item) => {
-          const active = activeChapterId === item.id;
+          const active = visibleChapterId === item.id;
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => navigateToChapter(item.id)}
               title={`${item.code} · ${item.label}`}
-              className="group flex cursor-pointer items-center gap-2.5"
+              className={`group flex cursor-pointer items-center gap-2.5 transition-opacity ${
+                active ? 'opacity-100' : 'opacity-45 hover:opacity-100'
+              }`}
             >
               <span
                 className={`rounded-full bg-[#11100E]/88 px-2 py-0.5 font-mono text-[10px] tracking-[0.06em] transition ${
@@ -223,7 +240,7 @@ export function LandingPage() {
                 className={`block rounded-full border transition-all ${
                   active
                     ? 'h-2.5 w-2.5 border-[#D95F24] bg-[#D95F24]'
-                    : 'h-2 w-2 border-[#F5F1E8]/45 bg-[#11100E]/60 group-hover:border-[#D95F24]'
+                    : 'h-2 w-2 border-[#F5F1E8]/55 bg-[#11100E]/60 group-hover:border-[#D95F24]'
                 }`}
               />
             </button>
@@ -262,52 +279,78 @@ export function LandingPage() {
               DIT University Pilot Concept · Interactive Product Documentary
             </div>
 
-            <h1 className="font-display text-[40px] font-normal leading-[1.03] tracking-[-0.025em] text-[#F5F1E8] sm:text-[54px] lg:text-[64px]">
-              Campus Food Deserves <em className="italic">Better Thinking.</em>
-            </h1>
+            <MaskReveal inView={false} delay={0.05}>
+              <h1 className="font-display text-[40px] font-normal leading-[1.03] tracking-[-0.025em] text-[#F5F1E8] sm:text-[54px] lg:text-[64px]">
+                Campus Food Deserves <em className="italic">Better Thinking.</em>
+              </h1>
+            </MaskReveal>
 
             <p className="mt-6 max-w-[520px] text-[15.5px] leading-[1.65] text-[#C9C1B4] sm:text-[17px]">
               Meet Campus Menu Lab — exploring a smarter way to understand, improve and experience campus food.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
-              <button
+              <motion.button
+                whileTap={{ scale: 0.965 }}
+                transition={MICRO_FAST}
                 type="button"
                 onClick={() => navigateToChapter('problem')}
-                className="inline-flex cursor-pointer items-center gap-2.5 bg-[#D95F24] px-6 py-3 text-sm font-medium text-[#F5F1E8] whitespace-nowrap transition hover:bg-[#B84D1B]"
+                className="inline-flex min-h-[48px] cursor-pointer items-center gap-2.5 bg-[#D95F24] px-6 py-3 text-sm font-medium text-[#F5F1E8] whitespace-nowrap transition-colors hover:bg-[#B84D1B]"
               >
                 <span>Explore the Experience</span>
                 <ArrowRight className="h-4 w-4" />
-              </button>
+              </motion.button>
 
-              <button
+              <motion.button
+                whileTap={{ scale: 0.965 }}
+                transition={MICRO_FAST}
                 type="button"
                 onClick={() => navigateToChapter('gap')}
-                className="inline-flex cursor-pointer items-center gap-2 border border-[#F5F1E8]/28 bg-transparent px-5 py-3 text-sm font-medium text-[#F5F1E8] whitespace-nowrap transition hover:border-[#F5F1E8]"
+                className="inline-flex min-h-[48px] cursor-pointer items-center gap-2 border border-[#F5F1E8]/28 bg-transparent px-5 py-3 text-sm font-medium text-[#F5F1E8] whitespace-nowrap transition-colors hover:border-[#F5F1E8]"
               >
                 <span>Discover the Problem</span>
-              </button>
+              </motion.button>
             </div>
 
-            {/* Quiet Audio Narration Launch Control */}
+            {/* Quiet Audio Narration Launch Control (starts continuous documentary voiceover) */}
             <div className="mt-7 flex flex-wrap items-center gap-4 text-xs text-[#C9C1B4]">
-              <button
+              <motion.button
+                whileTap={{ scale: 0.96 }}
+                transition={MICRO_FAST}
                 type="button"
                 onClick={() =>
-                  isPlaying && activeChapterId === 'hero'
+                  isPlaying && playingChapterId === 'hero'
                     ? togglePlayPause()
                     : playChapter('hero', 0)
                 }
-                className="inline-flex cursor-pointer items-center gap-2 border-b border-[#F5F1E8]/30 pb-1 font-medium text-[#F5F1E8] transition hover:border-[#D95F24] hover:text-[#D95F24]"
+                className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 border-b border-[#F5F1E8]/30 pb-1 font-medium text-[#F5F1E8] transition-colors hover:border-[#D95F24] hover:text-[#D95F24]"
               >
-                <Headphones className="h-3.5 w-3.5 text-[#D95F24]" />
+                <BlurMorphIcon
+                  iconKey={
+                    loadingChapterId === 'hero'
+                      ? 'loading'
+                      : isPlaying && playingChapterId === 'hero'
+                      ? 'pause'
+                      : 'headphones'
+                  }
+                >
+                  {loadingChapterId === 'hero' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#D95F24]" />
+                  ) : isPlaying && playingChapterId === 'hero' ? (
+                    <Pause className="h-3.5 w-3.5 text-[#D95F24]" />
+                  ) : (
+                    <Headphones className="h-3.5 w-3.5 text-[#D95F24]" />
+                  )}
+                </BlurMorphIcon>
                 <span>
-                  {isPlaying && activeChapterId === 'hero'
+                  {loadingChapterId === 'hero'
+                    ? 'Preparing studio narration…'
+                    : isPlaying && playingChapterId === 'hero'
                     ? 'Pause opening narration'
                     : 'Listen to the opening narration'}
                 </span>
-              </button>
-              <span className="text-[#A89F92]">User-triggered voice guide · Never autoplays</span>
+              </motion.button>
+              <span className="text-[#A89F92]">Auto-continues through all 7 chapters</span>
             </div>
           </motion.div>
 
@@ -373,8 +416,12 @@ export function LandingPage() {
               </div>
             </div>
 
-            {/* Collaboration / Feedback Form */}
-            <div className="border border-[#F5F1E8]/14 bg-[#191714] p-7 lg:col-span-5">
+            {/* Collaboration / Feedback Form — Expand the same element + Pause to confirm success */}
+            <motion.div
+              layout
+              transition={STATE_SNAP}
+              className="border border-[#F5F1E8]/14 bg-[#191714] p-7 lg:col-span-5"
+            >
               <h3 className="font-display text-2xl font-normal text-[#F5F1E8]">
                 Share feedback or pilot interest
               </h3>
@@ -382,63 +429,98 @@ export function LandingPage() {
                 Leave a local session note for this prototype preview (no external email service is wired).
               </p>
 
-              {noteSent ? (
-                <div className="mt-6 border border-[#D95F24]/40 bg-[#D95F24]/10 p-4 text-sm text-[#F5F1E8]">
-                  Thank you, {noteName}. Your feedback note has been recorded in this session preview.
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNoteSent(false);
-                      setNoteName('');
-                      setNoteEmail('');
-                      setNoteMessage('');
-                    }}
-                    className="mt-3 block cursor-pointer text-xs font-medium text-[#D95F24] underline"
+              <AnimatePresence mode="wait">
+                {noteState === 'saved' ? (
+                  <motion.div
+                    key="note-confirmed"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={STATE_SNAP}
+                    className="mt-6 border border-[#D95F24]/45 bg-[#D95F24]/12 p-5 text-sm text-[#F5F1E8]"
                   >
-                    Write another note
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleNoteSubmit} className="mt-5 space-y-3.5">
-                  <div>
-                    <label className="mb-1 block text-xs text-[#C9C1B4]">Name</label>
-                    <input
-                      type="text"
-                      value={noteName}
-                      onChange={(e) => setNoteName(e.target.value)}
-                      placeholder="Your name"
-                      className="w-full border border-[#F5F1E8]/18 bg-[#11100E] px-3.5 py-2.5 text-sm text-[#F5F1E8] placeholder:text-[#7A7265] focus:border-[#D95F24] outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs text-[#C9C1B4]">Email</label>
-                    <input
-                      type="email"
-                      value={noteEmail}
-                      onChange={(e) => setNoteEmail(e.target.value)}
-                      placeholder="you@campus.edu"
-                      className="w-full border border-[#F5F1E8]/18 bg-[#11100E] px-3.5 py-2.5 text-sm text-[#F5F1E8] placeholder:text-[#7A7265] focus:border-[#D95F24] outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs text-[#C9C1B4]">Note</label>
-                    <textarea
-                      rows={3}
-                      value={noteMessage}
-                      onChange={(e) => setNoteMessage(e.target.value)}
-                      placeholder="Questions, campus observations, or kitchen feedback"
-                      className="w-full resize-none border border-[#F5F1E8]/18 bg-[#11100E] px-3.5 py-2.5 text-sm text-[#F5F1E8] placeholder:text-[#7A7265] focus:border-[#D95F24] outline-none"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    className="w-full cursor-pointer bg-[#F5F1E8] px-4 py-2.5 text-xs font-semibold text-[#11100E] transition hover:bg-[#D95F24] hover:text-[#F5F1E8]"
+                    <div className="flex items-center gap-2.5 font-medium text-[#F5F1E8]">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#D95F24] text-[#F5F1E8]">
+                        <Check className="h-3.5 w-3.5" />
+                      </span>
+                      <span>Saved for this session</span>
+                    </div>
+                    <p className="mt-2.5 text-xs leading-relaxed text-[#C9C1B4]">
+                      Thank you, {noteName}. Your feedback note has been recorded in this preview.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNoteState('idle');
+                        setNoteName('');
+                        setNoteEmail('');
+                        setNoteMessage('');
+                      }}
+                      className="mt-4 block cursor-pointer text-xs font-medium text-[#D95F24] underline"
+                    >
+                      Write another note
+                    </button>
+                  </motion.div>
+                ) : (
+                  <motion.form
+                    key="note-form"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={STATE_SNAP}
+                    onSubmit={handleNoteSubmit}
+                    className="mt-5 space-y-3.5"
                   >
-                    Save note
-                  </button>
-                </form>
-              )}
-            </div>
+                    <div>
+                      <label className="mb-1 block text-xs text-[#C9C1B4]">Name</label>
+                      <input
+                        type="text"
+                        value={noteName}
+                        onChange={(e) => setNoteName(e.target.value)}
+                        placeholder="Your name"
+                        className="w-full border border-[#F5F1E8]/18 bg-[#11100E] px-3.5 py-2.5 text-sm text-[#F5F1E8] placeholder:text-[#7A7265] focus:border-[#D95F24] outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs text-[#C9C1B4]">Email</label>
+                      <input
+                        type="email"
+                        value={noteEmail}
+                        onChange={(e) => setNoteEmail(e.target.value)}
+                        placeholder="you@campus.edu"
+                        className="w-full border border-[#F5F1E8]/18 bg-[#11100E] px-3.5 py-2.5 text-sm text-[#F5F1E8] placeholder:text-[#7A7265] focus:border-[#D95F24] outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs text-[#C9C1B4]">Note</label>
+                      <textarea
+                        rows={3}
+                        value={noteMessage}
+                        onChange={(e) => setNoteMessage(e.target.value)}
+                        placeholder="Questions, campus observations, or kitchen feedback"
+                        className="w-full resize-none border border-[#F5F1E8]/18 bg-[#11100E] px-3.5 py-2.5 text-sm text-[#F5F1E8] placeholder:text-[#7A7265] focus:border-[#D95F24] outline-none"
+                      />
+                    </div>
+                    <motion.button
+                      whileTap={{ scale: 0.97 }}
+                      transition={MICRO_FAST}
+                      type="submit"
+                      disabled={noteState === 'saving'}
+                      className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 bg-[#F5F1E8] px-4 py-2.5 text-xs font-semibold text-[#11100E] transition-colors hover:bg-[#D95F24] hover:text-[#F5F1E8] disabled:opacity-75"
+                    >
+                      <BlurMorphIcon iconKey={noteState}>
+                        {noteState === 'saving' ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <span>Save note</span>
+                        )}
+                      </BlurMorphIcon>
+                      {noteState === 'saving' && <span>Saving…</span>}
+                    </motion.button>
+                  </motion.form>
+                )}
+              </AnimatePresence>
+            </motion.div>
           </div>
 
           <footer className="flex flex-col justify-between gap-6 pt-8 text-xs text-[#A89F92] sm:flex-row sm:items-center">
