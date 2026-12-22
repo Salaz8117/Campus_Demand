@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { FileUp, FileText, BrainCircuit, Loader2 } from 'lucide-react';
 import { useLab } from '../../context/LabContext';
+import { useSwiggyMcp } from '../../context/SwiggyMcpContext';
 import { gapFor, scoreFor } from '../../lib/domain';
 import type { DocumentAnalysisResult } from '../../types/cml';
 import { HonestyNotice, StatusText } from '../ui/Primitives';
@@ -40,7 +41,9 @@ function fileToBase64(file: File): Promise<string> {
 
 export function IntelligenceHub() {
   const { db, clusters, notify } = useLab();
+  const { latestSnapshot } = useSwiggyMcp();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [includeMcpSnapshot, setIncludeMcpSnapshot] = useState(true);
 
   // Document analysis state
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -141,6 +144,8 @@ export function IntelligenceHub() {
           clustersSummary,
           experimentsSummary,
           evidenceCount: db.research.length,
+          liveSwiggyContext:
+            includeMcpSnapshot && latestSnapshot ? latestSnapshot.text : undefined,
         }),
       });
       const data = await res.json();
@@ -228,7 +233,7 @@ export function IntelligenceHub() {
         </form>
 
         {docError && (
-          <div className="mt-4 rounded-xl border border-[#F5C6C6] bg-[#FCECEC] text-[#9E2D2A] px-4 py-3 text-sm">
+          <div className="mt-4 rounded-xl border border-[var(--cml-danger-border)] bg-[var(--cml-danger-bg)] text-[var(--cml-danger-text)] px-4 py-3 text-sm">
             {docError}
           </div>
         )}
@@ -315,10 +320,24 @@ export function IntelligenceHub() {
             onChange={(e) => setStrategyPrompt(e.target.value)}
             className="w-full px-3.5 py-2.5 text-sm border border-[#DDD4C2] rounded-lg focus:border-[#D95F24] outline-none resize-y"
           />
+          {latestSnapshot && (
+            <label className="flex items-start gap-2.5 text-xs text-[var(--cml-muted)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={includeMcpSnapshot}
+                onChange={(e) => setIncludeMcpSnapshot(e.target.checked)}
+                className="mt-0.5 w-4 h-4 accent-[#D95F24]"
+              />
+              <span>
+                Include latest <strong className="text-[var(--cml-ink)]">Live Swiggy MCP</strong> snapshot (
+                <code className="font-mono text-[var(--cml-accent)]">{latestSnapshot.label}</code>) as grounded supply context.
+              </span>
+            </label>
+          )}
           <button
             type="submit"
             disabled={strategyLoading || !strategyPrompt.trim()}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-[#11100E] text-white rounded-lg hover:bg-[#24211C] disabled:opacity-50 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-[var(--cml-ink)] text-[var(--cml-bg)] rounded-lg hover:bg-[var(--cml-accent)] hover:text-[#FAF8F3] disabled:opacity-50 transition-colors cursor-pointer"
           >
             {strategyLoading && <Loader2 className="w-4 h-4 animate-spin" />}
             {strategyLoading ? 'Thinking...' : 'Run demand analysis'}
@@ -326,7 +345,7 @@ export function IntelligenceHub() {
         </form>
 
         {strategyError && (
-          <div className="mt-4 rounded-xl border border-[#F5C6C6] bg-[#FCECEC] text-[#9E2D2A] px-4 py-3 text-sm">
+          <div className="mt-4 rounded-xl border border-[var(--cml-danger-border)] bg-[var(--cml-danger-bg)] text-[var(--cml-danger-text)] px-4 py-3 text-sm">
             {strategyError}
           </div>
         )}

@@ -1,9 +1,16 @@
 import { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useSpring,
+  useTransform,
+  useVelocity,
+} from 'framer-motion';
 import {
   AlertCircle,
-  Check,
   ChevronDown,
+  Download,
   FileText,
   Headphones,
   Loader2,
@@ -19,8 +26,10 @@ import {
 import { useNarration } from '../../context/NarrationContext';
 import {
   BlurMorphIcon,
+  GlideTabBar,
   MICRO_FAST,
   RUBBER_SPRING,
+  SquashToggle,
   STATE_SNAP,
 } from '../ui/MotionPrimitives';
 
@@ -65,10 +74,16 @@ export function NarrationDock() {
     setVolume,
     stop,
     clearError,
+    getAudioUrl,
   } = useNarration();
 
   const [edgeNudge, setEdgeNudge] = useState(0);
-  const [voiceSavedId, setVoiceSavedId] = useState<string | null>(null);
+
+  // 8. Velocity tilt: floating bubble physically swings with how fast you drag it
+  const dragX = useMotionValue(0);
+  const dragVelocity = useVelocity(dragX);
+  const rawTilt = useTransform(dragVelocity, [-1400, 0, 1400], [-11, 0, 11]);
+  const velocityTilt = useSpring(rawTilt, { stiffness: 300, damping: 18, mass: 0.55 });
 
   const chapterIndex = chapters.findIndex((c) => c.id === playingChapterId);
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
@@ -86,23 +101,16 @@ export function NarrationDock() {
     if (!nextChapter()) triggerEdgeBounce('right');
   };
 
-  const handleSelectVoice = (id: typeof voiceId) => {
-    setVoiceId(id);
-    // Pause to confirm selection before settling back
-    setVoiceSavedId(id);
-    window.setTimeout(() => setVoiceSavedId((prev) => (prev === id ? null : prev)), 1100);
-  };
-
   const statusText = isLoading
-    ? 'Preparing studio voice…'
+    ? 'Loading audio…'
     : isPlaying
     ? providerLabel
     : isPaused
     ? 'Paused'
-    : `${chapterIndex + 1} of ${chapters.length} · Ready`;
+    : `${chapterIndex + 1} of ${chapters.length} · Built-in audio`;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex flex-col items-center px-3 sm:bottom-5">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex flex-col items-center px-2.5 sm:bottom-5 sm:px-3">
       {/* Error banner (only shown when a real server/playback error occurs) */}
       <AnimatePresence>
         {dockOpen && error && (
@@ -140,12 +148,13 @@ export function NarrationDock() {
         )}
       </AnimatePresence>
 
-      {/* Single persistent shell that expands smoothly (expand the same element + rubber-band edge resistance) */}
+      {/* Single persistent shell that expands smoothly (expand the same element + rubber-band edge resistance + velocity tilt) */}
       <motion.div
         layout
         drag="x"
         dragConstraints={{ left: 0, right: 0 }}
-        dragElastic={0.18}
+        dragElastic={0.2}
+        style={{ x: dragX, rotate: velocityTilt, transformOrigin: '50% -28px' }}
         animate={{ x: edgeNudge }}
         transition={{ layout: STATE_SNAP, x: RUBBER_SPRING }}
         className={`pointer-events-auto relative overflow-hidden border border-[#F5F1E8]/18 bg-[#11100E]/96 text-[#F5F1E8] shadow-2xl ${
@@ -183,8 +192,8 @@ export function NarrationDock() {
                   transition={STATE_SNAP}
                   className="overflow-hidden border-b border-[#F5F1E8]/12"
                 >
-                  <div className="p-5 pb-4">
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                  <div className="p-4 pb-3.5 sm:p-5 sm:pb-4">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
                       <div>
                         <div className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#D95F24]">
                           {activeChapter.code === 'Intro'
@@ -197,46 +206,22 @@ export function NarrationDock() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        {/* Voice persona selector tucked neatly inside the drawer (Hick's Law) */}
-                        <div className="flex items-center rounded-full border border-[#F5F1E8]/14 bg-[#1B1915] p-0.5">
-                          {voices.map((v) => {
-                            const selected = v.id === voiceId;
-                            const confirmed = voiceSavedId === v.id;
-                            return (
-                              <button
-                                key={v.id}
-                                type="button"
-                                onClick={() => handleSelectVoice(v.id)}
-                                title={v.description}
-                                className={`relative inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-full px-3 text-[11px] font-medium whitespace-nowrap transition-opacity ${
-                                  selected
-                                    ? 'text-[#F5F1E8]'
-                                    : 'text-[#C9C1B4]/65 hover:text-[#F5F1E8] hover:opacity-100'
-                                }`}
-                              >
-                                {selected && (
-                                  <motion.span
-                                    layoutId="dock-voice-pill"
-                                    transition={STATE_SNAP}
-                                    className="absolute inset-0 rounded-full bg-[#D95F24]"
-                                  />
-                                )}
-                                <span className="relative z-10 inline-flex items-center gap-1">
-                                  {confirmed && (
-                                    <Check className="h-3 w-3" />
-                                  )}
-                                  {v.shortLabel}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
+                      <div className="flex max-w-full items-center gap-2 overflow-x-auto pb-0.5">
+                        {/* Tap pill glide voice persona selector tucked inside the drawer */}
+                        <GlideTabBar
+                          options={voices.map((v) => ({
+                            id: v.id,
+                            label: v.shortLabel,
+                            title: v.description,
+                          }))}
+                          activeId={voiceId}
+                          onSelect={setVoiceId}
+                        />
                       </div>
                     </div>
 
                     {/* Focus-staged sentence transcript (dims inactive sentences while playing) */}
-                    <div className="max-h-[210px] space-y-1.5 overflow-y-auto pr-1 text-sm leading-relaxed">
+                    <div className="max-h-[36svh] space-y-1.5 overflow-y-auto pr-1 text-sm leading-relaxed sm:max-h-[210px]">
                       {activeChapter.sentences.map((sentence, idx) => {
                         const active = idx === activeSentenceIndex;
                         const hasHighlight = activeSentenceIndex >= 0;
@@ -259,28 +244,26 @@ export function NarrationDock() {
                       })}
                     </div>
 
-                    {/* Drawer footer: Auto-continue toggle + volume + replay */}
+                    {/* Drawer footer: SquashToggle auto-continue + volume + replay */}
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#F5F1E8]/10 pt-3">
-                      <button
-                        type="button"
-                        onClick={() => setAutoAdvance(!autoAdvance)}
-                        className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-medium transition ${
-                          autoAdvance
-                            ? 'border-[#D95F24]/60 bg-[#D95F24]/14 text-[#F5F1E8]'
-                            : 'border-[#F5F1E8]/16 text-[#C9C1B4] hover:text-[#F5F1E8]'
-                        }`}
-                      >
-                        <BlurMorphIcon iconKey={autoAdvance ? 'auto-on' : 'auto-off'}>
-                          {autoAdvance ? (
-                            <Check className="h-3 w-3 text-[#D95F24]" />
-                          ) : (
-                            <RotateCcw className="h-3 w-3" />
-                          )}
-                        </BlurMorphIcon>
-                        <span>Auto-continue chapters</span>
-                      </button>
+                      <SquashToggle
+                        checked={autoAdvance}
+                        onChange={setAutoAdvance}
+                        label="Auto-continue chapters"
+                        tone="dark"
+                      />
 
                       <div className="flex items-center gap-2">
+                        <a
+                          href={getAudioUrl(activeChapter.id, voiceId)}
+                          download={`campus-menu-lab-${activeChapter.id}-${voiceId}.mp3`}
+                          className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-[#F5F1E8]/18 px-2.5 text-[10.5px] font-medium text-[#C9C1B4] transition hover:border-[#D95F24] hover:text-[#F5F1E8]"
+                          title="Download chapter audio MP3"
+                          aria-label={`Download ${activeChapter.title} audio MP3`}
+                        >
+                          <Download className="h-3 w-3" />
+                          <span>MP3</span>
+                        </a>
                         <button
                           type="button"
                           onClick={replayChapter}
@@ -322,12 +305,12 @@ export function NarrationDock() {
               )}
             </AnimatePresence>
 
-            {/* Primary focused control bar (Hick's Law + Fitts's Law) */}
+            {/* Primary focused control bar (Hick's Law + Fitts's Law + tiny label under every icon) */}
             <motion.div
               layout="position"
-              className="relative flex items-center justify-between gap-2 px-2.5 py-2 sm:px-3.5"
+              className="relative flex items-center justify-between gap-1 px-2 py-1.5 sm:gap-2 sm:px-3.5 sm:py-2"
             >
-              <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+              <div className="flex min-w-0 items-center gap-1 sm:gap-2">
                 <motion.button
                   whileTap={{ scale: 0.92 }}
                   transition={MICRO_FAST}
@@ -335,16 +318,19 @@ export function NarrationDock() {
                   onClick={handlePrev}
                   aria-label="Previous chapter"
                   title="Previous chapter"
-                  className={`inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition ${
+                  className={`inline-flex h-11 w-10 shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl transition ${
                     chapterIndex <= 0
                       ? 'text-[#C9C1B4]/35 hover:text-[#C9C1B4]/65'
                       : 'text-[#C9C1B4] hover:bg-[#24211C] hover:text-[#F5F1E8]'
                   }`}
                 >
                   <SkipBack className="h-3.5 w-3.5" />
+                  <span className="text-[8.5px] font-medium leading-none tracking-[0.02em]">
+                    Prev
+                  </span>
                 </motion.button>
 
-                {/* Primary Fitts's Law anchor: big, high-contrast 44x44 Play/Pause */}
+                {/* Primary Fitts's Law anchor: big, high-contrast Play/Pause with tiny label */}
                 <motion.button
                   whileTap={{ scale: 0.92 }}
                   transition={MICRO_FAST}
@@ -357,7 +343,7 @@ export function NarrationDock() {
                       ? 'Pause narration'
                       : 'Play narration'
                   }
-                  className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#D95F24] text-[#F5F1E8] shadow-md transition-colors hover:bg-[#B84D1B]"
+                  className="inline-flex h-12 w-12 shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full bg-[#D95F24] text-[#F5F1E8] shadow-md transition-colors hover:bg-[#B84D1B]"
                 >
                   <BlurMorphIcon iconKey={isLoading ? 'loading' : isPlaying ? 'pause' : 'play'}>
                     {isLoading ? (
@@ -368,6 +354,9 @@ export function NarrationDock() {
                       <Play className="ml-0.5 h-4 w-4" />
                     )}
                   </BlurMorphIcon>
+                  <span className="text-[8.5px] font-semibold leading-none tracking-[0.02em]">
+                    {isLoading ? 'Load' : isPlaying ? 'Pause' : 'Play'}
+                  </span>
                 </motion.button>
 
                 <motion.button
@@ -377,13 +366,16 @@ export function NarrationDock() {
                   onClick={handleNext}
                   aria-label="Next chapter"
                   title="Next chapter"
-                  className={`inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition ${
+                  className={`inline-flex h-11 w-10 shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl transition ${
                     chapterIndex >= chapters.length - 1
                       ? 'text-[#C9C1B4]/35 hover:text-[#C9C1B4]/65'
                       : 'text-[#C9C1B4] hover:bg-[#24211C] hover:text-[#F5F1E8]'
                   }`}
                 >
                   <SkipForward className="h-3.5 w-3.5" />
+                  <span className="text-[8.5px] font-medium leading-none tracking-[0.02em]">
+                    Next
+                  </span>
                 </motion.button>
 
                 <div className="min-w-0 pl-1">
@@ -402,14 +394,14 @@ export function NarrationDock() {
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
                 <motion.button
                   whileTap={{ scale: 0.95 }}
                   transition={MICRO_FAST}
                   type="button"
                   onClick={() => setTranscriptOpen(!transcriptOpen)}
                   aria-expanded={transcriptOpen}
-                  className={`inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[11.5px] font-medium whitespace-nowrap transition-colors ${
+                  className={`inline-flex h-11 min-w-[44px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border px-2 text-[11px] font-medium whitespace-nowrap transition-colors sm:px-2.5 ${
                     transcriptOpen
                       ? 'border-[#D95F24] bg-[#D95F24]/18 text-[#F5F1E8]'
                       : 'border-[#F5F1E8]/18 text-[#C9C1B4] hover:border-[#F5F1E8]/40 hover:text-[#F5F1E8]'
@@ -422,7 +414,7 @@ export function NarrationDock() {
                       <FileText className="h-3.5 w-3.5" />
                     )}
                   </BlurMorphIcon>
-                  <span className="hidden sm:inline">
+                  <span className="text-[8.5px] font-medium leading-none tracking-[0.02em]">
                     {transcriptOpen ? 'Hide' : 'Script'}
                   </span>
                 </motion.button>
@@ -438,9 +430,12 @@ export function NarrationDock() {
                   }}
                   aria-label="Close narration"
                   title="Close narration"
-                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#C9C1B4] transition-colors hover:bg-[#24211C] hover:text-[#F5F1E8]"
+                  className="inline-flex h-11 w-10 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl text-[#C9C1B4] transition-colors hover:bg-[#24211C] hover:text-[#F5F1E8]"
                 >
                   <X className="h-4 w-4" />
+                  <span className="text-[8.5px] font-medium leading-none tracking-[0.02em]">
+                    Close
+                  </span>
                 </motion.button>
               </div>
             </motion.div>

@@ -33,6 +33,7 @@ export const STUDIO_VOICE_OPTIONS: StudioVoiceOption[] = [
 
 const VOICE_STORAGE_KEY = 'cml_studio_voice_v1';
 const AUTO_ADVANCE_KEY = 'cml_narration_autoadvance_v1';
+const QUOTA_COOLDOWN_KEY = 'cml_tts_quota_until_v1';
 
 // Tiny silent WAV used synchronously inside user click gestures to unlock audio playback
 // in Safari/Chrome/iframes before awaiting asynchronous TTS synthesis.
@@ -43,6 +44,13 @@ interface CachedAudio {
   url: string;
   provider: string;
   model: string;
+}
+
+class StudioQuotaError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'StudioQuotaError';
+  }
 }
 
 interface NarrationContextValue {
@@ -87,6 +95,7 @@ interface NarrationContextValue {
   setVolume: (v: number) => void;
   clearError: () => void;
   isChapterCached: (id: ChapterId) => boolean;
+  getAudioUrl: (id?: ChapterId, voice?: StudioVoiceId) => string;
 }
 
 const NarrationContext = createContext<NarrationContextValue | null>(null);
@@ -120,10 +129,16 @@ function getSentenceStartFraction(sentences: string[], index: number): number {
   return starts[Math.min(index, starts.length - 1)] ?? 0;
 }
 
+function getBundledAudioUrl(voice: StudioVoiceId, chapterId: ChapterId): string {
+  return `/audio/${voice}/${chapterId}.mp3`;
+}
+
 function formatProviderLabel(providerHeader: string | null): string {
+  if (providerHeader === 'bundled') return 'Studio audio · Built-in';
   if (providerHeader === 'elevenlabs') return 'ElevenLabs studio voice';
+  if (providerHeader === 'browser-speech') return 'Browser voice · Fallback';
   if (providerHeader === 'gemini-tts') return 'Studio voice';
-  return 'Studio voice';
+  return 'Studio audio · Built-in';
 }
 
 function readInitialVoice(): StudioVoiceId {
@@ -148,10 +163,53 @@ function readInitialAutoAdvance(): boolean {
   return true;
 }
 
-export function NarrationProvider({ children }: { children: React.ReactNode }) {
-  const isSupported = typeof window !== 'undefined' && typeof Audio !== 'undefined';
+function isQuotaCoolingDown(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const raw = window.localStorage.getItem(QUOTA_COOLDOWN_KEY);
+    const until = raw ? Number(raw) : 0;
+    if (until > Date.now()) return true;
+    if (until > 0) window.localStorage.removeItem(QUOTA_COOLDOWN_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+  return false;
+}
 
-  // Keep scrolled chapter separate from playing chapter so scrolling never corrupts playback!
+function markQuotaCooldown(minutes = 30) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(QUOTA_COOLDOWN_KEY, String(Date.now() + minutes * 60 * 1000));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function pickPreferredBrowserVoice(presetId: StudioVoiceId): SpeechSynthesisVoice | null {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices.length) return null;
+  const english = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
+  const pool = english.length ? english : voices;
+  const preferredNames =
+    presetId === 'kore'
+      ? ['Samantha', 'Google UK English Female', 'Aria', 'Ava', 'Karen', 'Moira']
+      : presetId === 'zephyr'
+      ? ['Google US English', 'Jenny', 'Serena', 'Tessa', 'Allison']
+      : ['Daniel', 'Google UK English Male', 'Oliver', 'Arthur', 'Guy', 'Alex'];
+  for (const target of preferredNames) {
+    const hit = pool.find((v) => v.name.toLowerCase().includes(target.toLowerCase()));
+    if (hit) return hit;
+  }
+  return pool.find((v) => /natural|enhanced|neural/i.test(v.name)) || pool[0] || null;
+}
+
+export function NarrationProvider({ children }: { children: React.ReactNode }) {
+  const isSupported =
+    typeof window !== 'undefined' &&
+    (typeof Audio !== 'undefined' || 'speechSynthesis' in window);
+
+  // Keep scrolled chapter separate from playing chapter so scrolling never corrupts playback
   const [visibleChapterId, setVisibleChapterId] = useState<ChapterId>('hero');
   const [playingChapterId, setPlayingChapterId] = useState<ChapterId>('hero');
   const [voiceId, setVoiceIdState] = useState<StudioVoiceId>(readInitialVoice);
@@ -165,7 +223,7 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [activeSentenceIndex, setActiveSentenceIndex] = useState(-1);
-  const [providerLabel, setProviderLabel] = useState('Studio voice');
+  const [providerLabel, setProviderLabel] = useState('Studio audio · Built-in');
   const [error, setError] = useState<string | null>(null);
   const [dockOpen, setDockOpen] = useState(true);
   const [transcriptOpen, setTranscriptOpen] = useState(false);
@@ -178,6 +236,8 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
   const loadedKeyRef = useRef<string | null>(null);
   const sessionRef = useRef(0);
   const advanceTimerRef = useRef<number | null>(null);
+  const usingSpeechFallbackRef = useRef(false);
+  const speechIdxRef = useRef(0);
 
   const volumeRef = useRef(volume);
   const mutedRef = useRef(isMuted);
@@ -210,6 +270,16 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const cancelBrowserSpeech = useCallback(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore browser speech cancel failures
+      }
+    }
+  }, []);
+
   /**
    * Synchronously unlocks the persistent <audio> element during a click gesture
    * so async TTS generation never loses autoplay permission.
@@ -241,13 +311,129 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   /**
-   * Fetches and caches a chapter's audio buffer, deduplicating concurrent requests.
+   * Honest browser speechSynthesis fallback when the studio voice API daily quota is reached.
+   * Plays sentence-by-sentence with live transcript sync and seamless auto-advance.
+   */
+  const playWithBrowserSpeech = useCallback(
+    (
+      chapter: NarrationChapter,
+      startSentence: number,
+      targetVoice: StudioVoiceId,
+      sessionId: number
+    ) => {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+        setIsLoading(false);
+        setLoadingChapterId(null);
+        setIsPlaying(false);
+        setError('Studio voice daily quota reached and browser speech is unavailable.');
+        return;
+      }
+
+      cancelBrowserSpeech();
+      usingSpeechFallbackRef.current = true;
+      setProviderLabel(formatProviderLabel('browser-speech'));
+      setError(null);
+      setIsLoading(false);
+      setLoadingChapterId(null);
+      setIsPaused(false);
+      setIsPlaying(true);
+
+      const estDuration = Math.max(8, Math.round(chapter.sentences.join(' ').length / 13.5));
+      setDuration(estDuration);
+
+      const speakSentence = (idx: number) => {
+        if (sessionRef.current !== sessionId) return;
+        if (idx >= chapter.sentences.length) {
+          const currentIdx = NARRATION_CHAPTERS.findIndex((c) => c.id === chapter.id);
+          const nextItem =
+            autoAdvanceRef.current && currentIdx >= 0 && currentIdx < NARRATION_CHAPTERS.length - 1
+              ? NARRATION_CHAPTERS[currentIdx + 1]
+              : null;
+
+          if (nextItem) {
+            setActiveSentenceIndex(-1);
+            clearAdvanceTimer();
+            advanceTimerRef.current = window.setTimeout(() => {
+              void playChapterRef.current(nextItem.id, 0, voiceRef.current);
+            }, 420);
+            return;
+          }
+
+          usingSpeechFallbackRef.current = false;
+          setIsPlaying(false);
+          setIsPaused(false);
+          setCurrentTime(0);
+          setActiveSentenceIndex(-1);
+          return;
+        }
+
+        speechIdxRef.current = idx;
+        setActiveSentenceIndex(idx);
+        setCurrentTime(getSentenceStartFraction(chapter.sentences, idx) * estDuration);
+
+        const utt = new SpeechSynthesisUtterance(chapter.sentences[idx]);
+        const chosen = pickPreferredBrowserVoice(targetVoice);
+        if (chosen) utt.voice = chosen;
+        utt.rate = 0.96;
+        utt.pitch = 1.0;
+        utt.volume = mutedRef.current ? 0 : volumeRef.current;
+
+        utt.onend = () => {
+          if (sessionRef.current !== sessionId) return;
+          speakSentence(idx + 1);
+        };
+        utt.onerror = (event) => {
+          if (sessionRef.current !== sessionId) return;
+          if (event.error === 'interrupted' || event.error === 'canceled') return;
+          setIsPlaying(false);
+          setIsPaused(false);
+          usingSpeechFallbackRef.current = false;
+        };
+
+        window.speechSynthesis.speak(utt);
+      };
+
+      speakSentence(Math.max(0, Math.min(startSentence, chapter.sentences.length - 1)));
+    },
+    [cancelBrowserSpeech]
+  );
+
+  /**
+   * Resolves a chapter's pre-bundled static MP3 directly from public/audio/<voice>/<chapter>.mp3.
+   * Zero API latency, zero rate limits, works offline inside the deployed site.
+   * Falls back to /api/narrate only if a bundled file is missing.
    */
   const ensureChapterAudio = useCallback(
     async (chapterId: ChapterId, targetVoice: StudioVoiceId): Promise<CachedAudio> => {
       const cacheKey = `${targetVoice}:${chapterId}`;
       const existing = cacheRef.current.get(cacheKey);
       if (existing) return existing;
+
+      const bundledUrl = getBundledAudioUrl(targetVoice, chapterId);
+      const bundledEntry: CachedAudio = {
+        url: bundledUrl,
+        provider: 'bundled',
+        model: 'bundled-mp3',
+      };
+
+      // Verify the bundled MP3 exists via a quick HEAD check before falling back to API
+      try {
+        const head = await fetch(bundledUrl, { method: 'HEAD' });
+        if (head.ok) {
+          cacheRef.current.set(cacheKey, bundledEntry);
+          setCacheVersion((v) => v + 1);
+          return bundledEntry;
+        }
+      } catch {
+        // If HEAD is blocked in some proxy/browser context, still trust bundled path
+        cacheRef.current.set(cacheKey, bundledEntry);
+        setCacheVersion((v) => v + 1);
+        return bundledEntry;
+      }
+
+      if (isQuotaCoolingDown()) {
+        throw new StudioQuotaError('Studio voice daily quota reached.');
+      }
 
       const inFlight = inFlightRef.current.get(cacheKey);
       if (inFlight) return inFlight;
@@ -266,11 +452,17 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
 
         if (!res.ok) {
           let message = `Unable to generate studio narration (${res.status}).`;
+          let code: string | undefined;
           try {
-            const payload = (await res.json()) as { error?: string };
+            const payload = (await res.json()) as { error?: string; code?: string };
             if (payload?.error) message = payload.error;
+            if (payload?.code) code = payload.code;
           } catch {
             // Keep fallback HTTP message
+          }
+          if (res.status === 429 || code === 'QUOTA_EXHAUSTED') {
+            markQuotaCooldown(30);
+            throw new StudioQuotaError(message);
           }
           throw new Error(message);
         }
@@ -299,39 +491,18 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  // Background sequential pre-warming so EVERY chapter plays under the 400ms Doherty threshold
+  // Clear any legacy TTS quota cooldown since all 24 narration tracks are bundled locally
   useEffect(() => {
-    if (!isSupported) return;
-    let cancelled = false;
-
-    const warmAll = async () => {
-      for (const ch of NARRATION_CHAPTERS) {
-        if (cancelled) return;
-        const key = `${voiceRef.current}:${ch.id}`;
-        if (cacheRef.current.has(key)) continue;
-        try {
-          await ensureChapterAudio(ch.id, voiceRef.current);
-        } catch {
-          // Stay silent during background prefetch; real errors show when user hits Play.
-        }
-        // Small breath between prefetch calls to keep the server & network relaxed
-        await new Promise((r) => window.setTimeout(r, 250));
-      }
-    };
-
-    const timer = window.setTimeout(() => {
-      void warmAll();
-    }, 900);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [ensureChapterAudio, isSupported, voiceId]);
+    try {
+      window.localStorage.removeItem(QUOTA_COOLDOWN_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
 
   // Create one persistent Audio element on mount and clean up URLs on unmount
   useEffect(() => {
-    if (!isSupported) return;
+    if (typeof Audio === 'undefined') return;
     const audio = new Audio();
     audio.preload = 'auto';
     audio.volume = volumeRef.current;
@@ -345,6 +516,7 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
     };
 
     const handleTimeUpdate = () => {
+      if (usingSpeechFallbackRef.current) return;
       const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
       setCurrentTime(audio.currentTime);
       if (dur > 0) {
@@ -358,8 +530,7 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
     };
 
     const handleEnded = () => {
-      // Ignore ended event fired by the silent unlock micro-WAV
-      if (audio.src === SILENT_WAV_DATA_URI) return;
+      if (audio.src === SILENT_WAV_DATA_URI || usingSpeechFallbackRef.current) return;
 
       const currentIdx = NARRATION_CHAPTERS.findIndex(
         (c) => c.id === playingChapterIdRef.current
@@ -370,7 +541,6 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
           : null;
 
       if (nextChapterItem) {
-        // Brief natural documentary pause between chapters, then continue seamlessly
         setActiveSentenceIndex(-1);
         clearAdvanceTimer();
         advanceTimerRef.current = window.setTimeout(() => {
@@ -386,7 +556,7 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
     };
 
     const handleAudioError = () => {
-      if (!audio.src || audio.src === SILENT_WAV_DATA_URI) return;
+      if (!audio.src || audio.src === SILENT_WAV_DATA_URI || usingSpeechFallbackRef.current) return;
       setIsPlaying(false);
       setIsPaused(false);
       setIsLoading(false);
@@ -401,6 +571,7 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       clearAdvanceTimer();
+      cancelBrowserSpeech();
       sessionRef.current += 1;
       audio.pause();
       audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
@@ -409,11 +580,13 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
       audio.removeEventListener('error', handleAudioError);
       audio.src = '';
       for (const entry of cacheRef.current.values()) {
-        URL.revokeObjectURL(entry.url);
+        if (entry.url.startsWith('blob:')) {
+          URL.revokeObjectURL(entry.url);
+        }
       }
       cacheRef.current.clear();
     };
-  }, [isSupported]);
+  }, [cancelBrowserSpeech]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -424,6 +597,8 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
 
   const stop = useCallback(() => {
     clearAdvanceTimer();
+    cancelBrowserSpeech();
+    usingSpeechFallbackRef.current = false;
     sessionRef.current += 1;
     const audio = audioRef.current;
     if (audio) {
@@ -438,7 +613,7 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
     setIsPaused(false);
     setCurrentTime(0);
     setActiveSentenceIndex(-1);
-  }, []);
+  }, [cancelBrowserSpeech]);
 
   const clearError = useCallback(() => setError(null), []);
 
@@ -464,6 +639,7 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
   const playChapter = useCallback(
     async (id?: ChapterId, startSentence = 0, overrideVoice?: StudioVoiceId) => {
       clearAdvanceTimer();
+      cancelBrowserSpeech();
       unlockAudioElement();
 
       const targetId = id || playingChapterIdRef.current || visibleChapterId;
@@ -475,17 +651,24 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
       setDockOpen(true);
       setError(null);
 
-      const audio = audioRef.current;
-      if (!isSupported || !audio) {
+      if (!isSupported) {
         setError('Audio playback is not supported in this browser.');
         return;
       }
 
+      const audio = audioRef.current;
       const cacheKey = `${targetVoice}:${chapter.id}`;
       sessionRef.current += 1;
       const sessionId = sessionRef.current;
 
+      if (!audio) {
+        playWithBrowserSpeech(chapter, startSentence, targetVoice, sessionId);
+        return;
+      }
+
       try {
+        usingSpeechFallbackRef.current = false;
+
         // Fast path: audio for this exact chapter + voice is already attached to <audio>
         if (loadedKeyRef.current === cacheKey && audio.src && audio.src !== SILENT_WAV_DATA_URI) {
           const dur = await waitForMetadata(audio);
@@ -548,15 +731,15 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
         setLoadingChapterId(null);
         setIsPaused(false);
         setIsPlaying(true);
-
-        // Immediately ensure the very next chapter is queued for seamless auto-advance
-        const nextIdx = NARRATION_CHAPTERS.findIndex((c) => c.id === targetId) + 1;
-        if (nextIdx < NARRATION_CHAPTERS.length) {
-          void ensureChapterAudio(NARRATION_CHAPTERS[nextIdx].id, targetVoice).catch(() => {});
-        }
       } catch (err) {
         if (sessionRef.current !== sessionId) return;
         if (err instanceof DOMException && err.name === 'AbortError') return;
+
+        // Gracefully switch to honest built-in browser voice when Free Tier TTS hits 429 quota
+        if (err instanceof StudioQuotaError) {
+          playWithBrowserSpeech(chapter, startSentence, targetVoice, sessionId);
+          return;
+        }
 
         setIsLoading(false);
         setLoadingChapterId(null);
@@ -569,22 +752,51 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [ensureChapterAudio, isSupported, unlockAudioElement, visibleChapterId]
+    [
+      cancelBrowserSpeech,
+      ensureChapterAudio,
+      isSupported,
+      playWithBrowserSpeech,
+      unlockAudioElement,
+      visibleChapterId,
+    ]
   );
 
   playChapterRef.current = playChapter;
 
   const togglePlayPause = useCallback(() => {
     unlockAudioElement();
-    const audio = audioRef.current;
     if (isLoading) {
       stop();
       return;
     }
-    if (!audio) return;
 
+    if (usingSpeechFallbackRef.current) {
+      if (isPlaying) {
+        clearAdvanceTimer();
+        cancelBrowserSpeech();
+        setIsPlaying(false);
+        setIsPaused(true);
+        return;
+      }
+      if (isPaused) {
+        const chapter =
+          NARRATION_CHAPTERS.find((c) => c.id === playingChapterIdRef.current) ||
+          NARRATION_CHAPTERS[0];
+        sessionRef.current += 1;
+        playWithBrowserSpeech(
+          chapter,
+          Math.max(0, speechIdxRef.current),
+          voiceRef.current,
+          sessionRef.current
+        );
+        return;
+      }
+    }
+
+    const audio = audioRef.current;
     const currentKey = `${voiceRef.current}:${playingChapterIdRef.current}`;
-    if (isPlaying) {
+    if (isPlaying && audio) {
       clearAdvanceTimer();
       audio.pause();
       setIsPlaying(false);
@@ -592,6 +804,7 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     if (
+      audio &&
       isPaused &&
       loadedKeyRef.current === currentKey &&
       audio.src &&
@@ -611,7 +824,17 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
     }
 
     void playChapter(playingChapterIdRef.current, Math.max(0, activeSentenceIndex));
-  }, [activeSentenceIndex, isLoading, isPaused, isPlaying, playChapter, stop, unlockAudioElement]);
+  }, [
+    activeSentenceIndex,
+    cancelBrowserSpeech,
+    isLoading,
+    isPaused,
+    isPlaying,
+    playChapter,
+    playWithBrowserSpeech,
+    stop,
+    unlockAudioElement,
+  ]);
 
   const replayChapter = useCallback(() => {
     void playChapter(playingChapterIdRef.current, 0);
@@ -631,18 +854,27 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
     return true;
   }, [playChapter]);
 
-  const seekToFraction = useCallback((fraction: number) => {
-    const audio = audioRef.current;
-    if (!audio || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
-    const clamped = Math.max(0, Math.min(1, fraction));
-    const targetTime = clamped * audio.duration;
-    audio.currentTime = targetTime;
-    setCurrentTime(targetTime);
-    const chapter =
-      NARRATION_CHAPTERS.find((c) => c.id === playingChapterIdRef.current) ||
-      NARRATION_CHAPTERS[0];
-    setActiveSentenceIndex(getSentenceIndexAtFraction(chapter.sentences, clamped));
-  }, []);
+  const seekToFraction = useCallback(
+    (fraction: number) => {
+      const clamped = Math.max(0, Math.min(1, fraction));
+      const chapter =
+        NARRATION_CHAPTERS.find((c) => c.id === playingChapterIdRef.current) ||
+        NARRATION_CHAPTERS[0];
+      const nextIdx = getSentenceIndexAtFraction(chapter.sentences, clamped);
+      if (usingSpeechFallbackRef.current) {
+        sessionRef.current += 1;
+        playWithBrowserSpeech(chapter, nextIdx, voiceRef.current, sessionRef.current);
+        return;
+      }
+      const audio = audioRef.current;
+      if (!audio || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+      const targetTime = clamped * audio.duration;
+      audio.currentTime = targetTime;
+      setCurrentTime(targetTime);
+      setActiveSentenceIndex(nextIdx);
+    },
+    [playWithBrowserSpeech]
+  );
 
   /**
    * Called by scroll observers: updates which chapter is visible in the viewport.
@@ -714,12 +946,18 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const isChapterCached = useCallback(
-    (id: ChapterId) => {
-      // Touch cacheVersion so consumers stay reactive
+    (_id: ChapterId) => {
       void cacheVersion;
-      return cacheRef.current.has(`${voiceId}:${id}`);
+      return true;
     },
-    [cacheVersion, voiceId]
+    [cacheVersion]
+  );
+
+  const getAudioUrl = useCallback(
+    (id?: ChapterId, voice?: StudioVoiceId) => {
+      return getBundledAudioUrl(voice || voiceRef.current, id || playingChapterIdRef.current);
+    },
+    []
   );
 
   const value = useMemo<NarrationContextValue>(
@@ -762,6 +1000,7 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
       setVolume,
       clearError,
       isChapterCached,
+      getAudioUrl,
     }),
     [
       activeChapter,
@@ -772,6 +1011,7 @@ export function NarrationProvider({ children }: { children: React.ReactNode }) {
       dockOpen,
       duration,
       error,
+      getAudioUrl,
       isChapterCached,
       isLoading,
       isMuted,

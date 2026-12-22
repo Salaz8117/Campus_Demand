@@ -19,16 +19,22 @@ import {
   validateImportedDb,
 } from '../lib/domain';
 import {
+  ADMIN_EMAIL,
   auth,
   createCloudExperiment,
   createCloudResearch,
   createCloudSubmission,
   createCloudVote,
+  createPilotFeedback,
   deleteCloudVote,
+  deletePilotFeedback,
+  fetchPilotFeedback,
   fetchUserCloudWorkspace,
   signInWithGoogle,
   signOutUser,
   testFirestoreConnection,
+  type PilotFeedbackRecord,
+  type PilotFeedbackRole,
 } from '../lib/firebase';
 
 export type AppView = 'landing' | 'dashboard';
@@ -61,6 +67,7 @@ interface LabContextValue {
     didInstead: string;
     anonymous: boolean;
   }) => Promise<boolean>;
+  deleteSubmission: (id: string) => void;
   toggleVote: (clusterKey: string) => Promise<void>;
   createExperiment: (input: {
     name: string;
@@ -77,10 +84,23 @@ interface LabContextValue {
   resetDemo: () => void;
   toasts: ToastMessage[];
   notify: (text: string, tone?: ToastMessage['tone']) => void;
+  dismissToast: (id: number) => void;
   // Auth & cloud sync
   user: User | null;
   authReady: boolean;
   cloudSyncing: boolean;
+  isAdminUser: boolean;
+  pilotFeedback: PilotFeedbackRecord[];
+  feedbackLoading: boolean;
+  submitPilotFeedback: (input: {
+    authorName: string;
+    role: PilotFeedbackRole;
+    zone: PilotFeedbackRecord['zone'];
+    rating: number;
+    message: string;
+  }) => Promise<boolean>;
+  removePilotFeedback: (id: string) => Promise<void>;
+  refreshPilotFeedback: () => Promise<void>;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
   syncCloud: () => Promise<void>;
@@ -108,15 +128,24 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState<boolean>(false);
   const [cloudSyncing, setCloudSyncing] = useState<boolean>(false);
+  const [pilotFeedback, setPilotFeedback] = useState<PilotFeedbackRecord[]>([]);
+  const [feedbackLoading, setFeedbackLoading] = useState<boolean>(false);
   const voteDocIdsRef = useRef<Record<string, string>>({});
   const toastSeqRef = useRef(1);
+  const isAdminUser = Boolean(
+    user?.emailVerified && user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()
+  );
+
+  const dismissToast = useCallback((id: number) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
 
   const notify = useCallback((text: string, tone: ToastMessage['tone'] = 'neutral') => {
     const id = toastSeqRef.current++;
-    setToasts((prev) => [...prev.slice(-2), { id, text, tone }]);
+    setToasts((prev) => [...prev.slice(-3), { id, text, tone }]);
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3200);
+    }, 4200);
   }, []);
 
   // Persist to localStorage whenever db changes
@@ -174,11 +203,30 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
     [notify]
   );
 
+  const refreshPilotFeedback = useCallback(async () => {
+    if (!user?.uid) {
+      setPilotFeedback([]);
+      return;
+    }
+    setFeedbackLoading(true);
+    try {
+      const rows = await fetchPilotFeedback(user.uid, isAdminUser);
+      setPilotFeedback(rows);
+    } catch (err) {
+      console.error('Failed to load pilot feedback:', err);
+    } finally {
+      setFeedbackLoading(false);
+    }
+  }, [isAdminUser, user?.uid]);
+
   useEffect(() => {
     if (authReady && user?.uid) {
       void syncCloudForUser(user.uid);
+      void refreshPilotFeedback();
+    } else if (authReady && !user) {
+      setPilotFeedback([]);
     }
-  }, [authReady, user?.uid, syncCloudForUser]);
+  }, [authReady, user, syncCloudForUser, refreshPilotFeedback]);
 
   const clusters = useMemo(
     () => buildClusters(db.submissions, db.userVotes),
@@ -418,6 +466,17 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
     [notify]
   );
 
+  const deleteSubmission = useCallback(
+    (id: string) => {
+      setDb((prev) => ({
+        ...prev,
+        submissions: prev.submissions.filter((s) => s.id !== id),
+      }));
+      notify('Submission removed from workspace.');
+    },
+    [notify]
+  );
+
   const resetDemo = useCallback(() => {
     setDb(cloneSeed());
     setPendingExpKey(null);
@@ -446,11 +505,65 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
     }
   }, [notify]);
 
+  const submitPilotFeedback = useCallback(
+    async (input: {
+      authorName: string;
+      role: PilotFeedbackRole;
+      zone: PilotFeedbackRecord['zone'];
+      rating: number;
+      message: string;
+    }): Promise<boolean> => {
+      if (!user?.uid) {
+        notify('Sign in with Google first to save feedback to the live pilot database.', 'error');
+        return false;
+      }
+      if (!input.message.trim()) {
+        notify('Please write a brief feedback note before submitting.', 'error');
+        return false;
+      }
+      try {
+        const id = await createPilotFeedback(user.uid, input);
+        const optimistic: PilotFeedbackRecord = {
+          id,
+          ownerId: user.uid,
+          authorName: input.authorName.trim() || user.displayName || 'Campus user',
+          role: input.role,
+          zone: input.zone,
+          rating: input.rating,
+          message: input.message.trim(),
+          createdAtLabel: 'Just now',
+        };
+        setPilotFeedback((prev) => [optimistic, ...prev]);
+        notify('Pilot feedback saved to Firestore.', 'success');
+        return true;
+      } catch (err) {
+        console.error('Failed to save pilot feedback:', err);
+        notify('Could not save feedback to Firestore right now.', 'error');
+        return false;
+      }
+    },
+    [notify, user]
+  );
+
+  const removePilotFeedback = useCallback(
+    async (id: string) => {
+      try {
+        await deletePilotFeedback(id);
+        setPilotFeedback((prev) => prev.filter((item) => item.id !== id));
+        notify('Feedback record deleted.');
+      } catch (err) {
+        console.error('Failed to delete pilot feedback:', err);
+        notify('Could not delete that feedback record.', 'error');
+      }
+    },
+    [notify]
+  );
+
   const syncCloud = useCallback(async () => {
     if (!user?.uid) return;
-    await syncCloudForUser(user.uid);
+    await Promise.all([syncCloudForUser(user.uid), refreshPilotFeedback()]);
     notify('Workspace synced with Firestore.', 'success');
-  }, [notify, syncCloudForUser, user?.uid]);
+  }, [notify, refreshPilotFeedback, syncCloudForUser, user?.uid]);
 
   return (
     <LabContext.Provider
@@ -468,6 +581,7 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
         setPendingExpKey,
         proposeExperiment,
         submitDemand,
+        deleteSubmission,
         toggleVote,
         createExperiment,
         addResearch,
@@ -476,9 +590,16 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
         resetDemo,
         toasts,
         notify,
+        dismissToast,
         user,
         authReady,
         cloudSyncing,
+        isAdminUser,
+        pilotFeedback,
+        feedbackLoading,
+        submitPilotFeedback,
+        removePilotFeedback,
+        refreshPilotFeedback,
         signIn,
         signOut,
         syncCloud,

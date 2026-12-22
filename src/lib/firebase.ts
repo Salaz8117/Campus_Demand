@@ -340,3 +340,107 @@ export async function createCloudResearch(uid: string, rec: Omit<ResearchRecord,
     handleFirestoreError(err, OperationType.CREATE, 'research');
   }
 }
+
+export type PilotFeedbackRole =
+  | 'Student'
+  | 'Restaurant partner'
+  | 'Campus administrator'
+  | 'Swiggy / business'
+  | 'Visitor';
+
+export const PILOT_FEEDBACK_ROLES: PilotFeedbackRole[] = [
+  'Student',
+  'Restaurant partner',
+  'Campus administrator',
+  'Swiggy / business',
+  'Visitor',
+];
+
+export const PILOT_FEEDBACK_LIMITS = {
+  authorNameMax: 80,
+  messageMax: 1000,
+} as const;
+
+export const ADMIN_EMAIL = 'rss26022105@gmail.com';
+
+export interface PilotFeedbackRecord {
+  id: string;
+  ownerId: string;
+  authorName: string;
+  role: PilotFeedbackRole;
+  zone: 'Hostel Zone A' | 'Hostel Zone B' | 'Academic Block' | 'Main Gate' | 'Library Zone';
+  rating: number;
+  message: string;
+  createdAtLabel: string;
+}
+
+export async function createPilotFeedback(
+  uid: string,
+  input: {
+    authorName: string;
+    role: PilotFeedbackRole;
+    zone: PilotFeedbackRecord['zone'];
+    rating: number;
+    message: string;
+  }
+): Promise<string> {
+  const safeName = input.authorName.trim().slice(0, PILOT_FEEDBACK_LIMITS.authorNameMax) || 'Campus user';
+  const safeMessage = input.message.trim().slice(0, PILOT_FEEDBACK_LIMITS.messageMax);
+  const safeRating = Math.min(5, Math.max(1, Math.round(Number(input.rating) || 4)));
+
+  try {
+    const ref = await addDoc(collection(db, 'pilotFeedback'), {
+      ownerId: uid,
+      authorName: safeName,
+      role: input.role,
+      zone: input.zone,
+      rating: safeRating,
+      message: safeMessage,
+      createdAt: serverTimestamp(),
+    });
+    return ref.id;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, 'pilotFeedback');
+  }
+}
+
+export async function fetchPilotFeedback(
+  uid: string,
+  isAdminUser: boolean
+): Promise<PilotFeedbackRecord[]> {
+  try {
+    const qFb = isAdminUser
+      ? query(collection(db, 'pilotFeedback'), limit(100))
+      : query(collection(db, 'pilotFeedback'), where('ownerId', '==', uid), limit(50));
+    const snap = await getDocs(qFb);
+    const rows: PilotFeedbackRecord[] = [];
+    snap.forEach((d) => {
+      const data = d.data();
+      const ts = data.createdAt?.toDate ? data.createdAt.toDate() : null;
+      rows.push({
+        id: d.id,
+        ownerId: String(data.ownerId || ''),
+        authorName: String(data.authorName || 'Campus user'),
+        role: data.role as PilotFeedbackRole,
+        zone: data.zone as PilotFeedbackRecord['zone'],
+        rating: Number(data.rating || 4),
+        message: String(data.message || ''),
+        createdAtLabel: ts
+          ? ts.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+          : 'Just now',
+      });
+    });
+    return rows.reverse();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'pilotFeedback');
+  }
+}
+
+export async function deletePilotFeedback(feedbackId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'pilotFeedback', feedbackId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `pilotFeedback/${feedbackId}`);
+  }
+}
+

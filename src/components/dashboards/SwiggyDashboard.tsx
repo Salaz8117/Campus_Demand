@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useLab } from '../../context/LabContext';
 import { formatINR, gapFor } from '../../lib/domain';
 import { BarChart, HonestyNotice, KpiCard, StatusText } from '../ui/Primitives';
+import { SwiggyMcpPanel } from '../mcp/SwiggyMcpPanel';
 
 export function SwiggyDashboard() {
   const { db, clusters, page, go } = useLab();
@@ -94,10 +95,10 @@ export function SwiggyDashboard() {
             </h3>
             <div className="space-y-2.5">
               {[
-                { label: 'Demand signals', val: db.submissions.length, bg: 'bg-[#EAE2D3] border-[#E5B293] text-[#D95F24]' },
-                { label: 'Qualified clusters', val: clusters.length, bg: 'bg-[#F5F1E8] border-[#DDD4C2] text-[#D95F24]' },
-                { label: 'Menu experiments', val: db.experiments.length, bg: 'bg-[#F5F1E8] border-[#DDD4C2] text-[#11100E]' },
-                { label: 'Simulated paid orders', val: simOrders, bg: 'bg-[#EAF6F0] border-[#C6E8D6] text-[#D95F24]' },
+                { label: 'Demand signals', val: db.submissions.length, bg: 'bg-[var(--cml-warm-bg)] border-[var(--cml-warm-border)] text-[var(--cml-accent)]' },
+                { label: 'Qualified clusters', val: clusters.length, bg: 'bg-[var(--cml-surface-elevated)] border-[var(--cml-line)] text-[var(--cml-accent)]' },
+                { label: 'Menu experiments', val: db.experiments.length, bg: 'bg-[var(--cml-surface-elevated)] border-[var(--cml-line)] text-[var(--cml-ink)]' },
+                { label: 'Simulated paid orders', val: simOrders, bg: 'bg-[var(--cml-success-bg)] border-[var(--cml-success-border)] text-[var(--cml-status-accent)]' },
               ].map((step) => (
                 <div
                   key={step.label}
@@ -124,8 +125,10 @@ export function SwiggyDashboard() {
           </div>
         </div>
 
+        <SwiggyMcpPanel showToolCatalog />
+
         <HonestyNotice>
-          No actual Swiggy order data, live pricing, or conversion rates are connected in this demo. Do not present these figures as marketplace performance.
+          Simulated order counts and scenario projections remain strictly separate from Live Swiggy MCP discovery. Do not present demo figures as marketplace performance.
         </HonestyNotice>
       </div>
     );

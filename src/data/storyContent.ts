@@ -16,10 +16,15 @@ export interface NarrationChapter {
   sentences: string[];
 }
 
-export const HERO_MEDIA = '/src/assets/images/hero_editorial_dining_1797780184703.jpg';
-export const CH1_MEDIA = '/src/assets/images/ch1_campus_evening_1797780184836.jpg';
-export const CH2_MEDIA = '/src/assets/images/ch2_culinary_research_1797780185483.jpg';
-export const CH6_MEDIA = '/src/assets/images/ch6_future_kitchen_1797780185663.jpg';
+import heroEditorialDining from '../assets/images/hero_editorial_dining_1797780184703.jpg';
+import ch1CampusEvening from '../assets/images/ch1_campus_evening_1797780184836.jpg';
+import ch2CulinaryResearch from '../assets/images/ch2_culinary_research_1797780185483.jpg';
+import ch6FutureKitchen from '../assets/images/ch6_future_kitchen_1797780185663.jpg';
+
+export const HERO_MEDIA = heroEditorialDining;
+export const CH1_MEDIA = ch1CampusEvening;
+export const CH2_MEDIA = ch2CulinaryResearch;
+export const CH6_MEDIA = ch6FutureKitchen;
 
 export const NARRATION_CHAPTERS: NarrationChapter[] = [
   {

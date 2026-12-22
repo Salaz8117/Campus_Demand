@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Loader2, PlugZap } from 'lucide-react';
 import { useLab } from '../../context/LabContext';
+import { useSwiggyMcp } from '../../context/SwiggyMcpContext';
 import {
   bandBudgets,
   countBy,
@@ -16,16 +18,28 @@ import {
   ScoreBreakdown,
   StatusText,
 } from '../ui/Primitives';
+import { CampusZoneHeatmap } from './CampusZoneHeatmap';
 
 export function RestaurantDashboard() {
   const {
     db,
     clusters,
     page,
+    go,
     pendingExpKey,
     proposeExperiment,
     createExperiment,
+    notify,
   } = useLab();
+  const {
+    status: mcpStatus,
+    gapChecks,
+    runGapCheck,
+    connect: connectMcp,
+    connecting: mcpConnecting,
+  } = useSwiggyMcp();
+  const [checkingKey, setCheckingKey] = useState<string | null>(null);
+  const [expandedGapKey, setExpandedGapKey] = useState<string | null>(null);
 
   const restaurants = useMemo(
     () => Array.from(new Set(db.menu.map((m) => m.restaurant))),
@@ -120,13 +134,59 @@ export function RestaurantDashboard() {
                         {formatINR(c.min)}–{formatINR(c.max)} · {c.time} · {c.zone}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => proposeExperiment(c.key)}
-                      className="px-4 py-2 text-xs font-semibold bg-[#D95F24] text-white rounded-lg hover:bg-[#11100E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      Build experiment
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {mcpStatus?.connected ? (
+                        <button
+                          type="button"
+                          disabled={checkingKey === c.key}
+                          onClick={() => {
+                            setCheckingKey(c.key);
+                            void runGapCheck(c.key, {
+                              query: c.food,
+                              minPrice: c.min,
+                              maxPrice: c.max,
+                              zone: c.zone,
+                            })
+                              .then(() => {
+                                setExpandedGapKey(c.key);
+                                notify(`Live Swiggy supply checked for "${c.food}".`, 'success');
+                              })
+                              .catch((err) => {
+                                notify(
+                                  err instanceof Error ? err.message : 'Live supply check failed.',
+                                  'error'
+                                );
+                              })
+                              .finally(() => setCheckingKey(null));
+                          }}
+                          className="inline-flex min-h-[38px] items-center gap-1.5 px-3 py-2 text-xs font-medium border border-[var(--cml-line)] bg-[var(--cml-surface)] text-[var(--cml-ink)] rounded-lg hover:border-[var(--cml-accent)] cursor-pointer disabled:opacity-60"
+                        >
+                          {checkingKey === c.key ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <PlugZap className="w-3.5 h-3.5 text-[var(--cml-accent)]" />
+                          )}
+                          Check live Swiggy
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={mcpConnecting}
+                          onClick={() => void connectMcp()}
+                          className="inline-flex min-h-[38px] items-center gap-1.5 px-3 py-2 text-xs font-medium border border-[var(--cml-line)] bg-[var(--cml-surface)] text-[var(--cml-muted)] rounded-lg hover:border-[var(--cml-accent)] hover:text-[var(--cml-ink)] cursor-pointer disabled:opacity-60"
+                        >
+                          <PlugZap className="w-3.5 h-3.5" />
+                          Connect Swiggy MCP
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => proposeExperiment(c.key)}
+                        className="min-h-[38px] px-4 py-2 text-xs font-semibold bg-[#D95F24] text-white rounded-lg hover:bg-[#11100E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Build experiment
+                      </button>
+                    </div>
                   </div>
 
                   <ScoreBreakdown cluster={c} menu={db.menu} />
@@ -146,6 +206,54 @@ export function RestaurantDashboard() {
                       </>
                     )}
                   </div>
+
+                  {gapChecks[c.key] && (
+                    <div className="mt-3 rounded-xl border border-[var(--cml-line)] bg-[var(--cml-surface)] p-3.5 text-xs space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <StatusText
+                            text={
+                              gapChecks[c.key].summaryStatus === 'matched_in_budget'
+                                ? `Live Swiggy MCP: ${gapChecks[c.key].priceStats.inBudgetCount} in budget`
+                                : gapChecks[c.key].summaryStatus === 'price_gap_observed'
+                                ? 'Live Swiggy MCP: price gap observed'
+                                : 'Live Swiggy MCP: raw snapshot'
+                            }
+                            tone={
+                              gapChecks[c.key].summaryStatus === 'matched_in_budget'
+                                ? 'green'
+                                : gapChecks[c.key].summaryStatus === 'price_gap_observed'
+                                ? 'orange'
+                                : 'blue'
+                            }
+                          />
+                          {gapChecks[c.key].priceStats.observedMin !== null && (
+                            <span className="font-mono text-[11px] text-[var(--cml-muted)]">
+                              Observed {formatINR(gapChecks[c.key].priceStats.observedMin!)}–
+                              {formatINR(
+                                gapChecks[c.key].priceStats.observedMax ??
+                                  gapChecks[c.key].priceStats.observedMin!
+                              )}
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedGapKey((prev) => (prev === c.key ? null : c.key))
+                          }
+                          className="text-[11px] font-medium text-[var(--cml-accent)] underline cursor-pointer"
+                        >
+                          {expandedGapKey === c.key ? 'Hide output' : 'View output'}
+                        </button>
+                      </div>
+                      {expandedGapKey === c.key && (
+                        <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[var(--cml-line)] bg-[var(--cml-bg-alt)] p-2.5 font-mono text-[10.5px] text-[var(--cml-ink)]">
+                          {gapChecks[c.key].excerpt}
+                        </pre>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -327,9 +435,14 @@ export function RestaurantDashboard() {
   // Analytics view
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-[#DDD4C2] rounded-2xl p-6">
+      <CampusZoneHeatmap
+        actionLabel="Review zone opportunities"
+        onSelectAction={() => go('opps')}
+      />
+
+      <div className="bg-[var(--cml-surface)] border border-[var(--cml-line)] rounded-2xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-          <h3 className="font-display font-normal text-base text-[#11100E]">
+          <h3 className="font-display font-normal text-base text-[var(--cml-ink)]">
             Demand analytics around your area
           </h3>
           <StatusText text="Aggregate only" tone="blue" />
@@ -337,25 +450,25 @@ export function RestaurantDashboard() {
 
         <div className="grid md:grid-cols-2 gap-8">
           <div>
-            <h4 className="font-display font-normal text-sm text-[#11100E] mb-4">
+            <h4 className="font-display font-normal text-sm text-[var(--cml-ink)] mb-4">
               Cuisine demand
             </h4>
             <BarChart data={countBy(db.submissions, 'cuisine')} />
           </div>
           <div>
-            <h4 className="font-display font-normal text-sm text-[#11100E] mb-4">
+            <h4 className="font-display font-normal text-sm text-[var(--cml-ink)] mb-4">
               Meal period
             </h4>
             <BarChart data={countBy(db.submissions, 'meal')} />
           </div>
           <div>
-            <h4 className="font-display font-normal text-sm text-[#11100E] mb-4">
+            <h4 className="font-display font-normal text-sm text-[var(--cml-ink)] mb-4">
               Budget bands
             </h4>
             <BarChart data={bandBudgets(db.submissions)} />
           </div>
           <div>
-            <h4 className="font-display font-normal text-sm text-[#11100E] mb-4">
+            <h4 className="font-display font-normal text-sm text-[var(--cml-ink)] mb-4">
               Campus zones
             </h4>
             <BarChart data={countBy(db.submissions, 'zone')} />

@@ -20,19 +20,112 @@
 }
 
 @layer base {
+  :root,
+  :root[data-theme='dark'] {
+    --cml-bg: #0B0A09;
+    --cml-bg-alt: #13110E;
+    --cml-surface: #181612;
+    --cml-surface-elevated: #211E18;
+    --cml-ink: #F6F1E7;
+    --cml-ink-soft: #DED7C9;
+    --cml-muted: #B0A696;
+    --cml-line: rgba(246, 241, 231, 0.13);
+    --cml-line-strong: rgba(246, 241, 231, 0.26);
+    --cml-accent: #E06B2E;
+    --cml-accent-hover: #C85A20;
+    --cml-gold: #C9A468;
+    --cml-header-bg: rgba(11, 10, 9, 0.92);
+    --cml-veil: #0B0A09;
+    --cml-scrim-strong: rgba(11, 10, 9, 0.92);
+    --cml-scrim-mid: rgba(11, 10, 9, 0.68);
+    --cml-scrim-soft: rgba(11, 10, 9, 0.30);
+    --cml-info-bg: rgba(56, 132, 178, 0.14);
+    --cml-info-border: rgba(125, 191, 224, 0.28);
+    --cml-info-text: #8BC9E8;
+    --cml-warm-bg: rgba(201, 164, 104, 0.13);
+    --cml-warm-border: rgba(201, 164, 104, 0.30);
+    --cml-warm-text: #E9DEC9;
+    --cml-danger-bg: rgba(200, 74, 62, 0.14);
+    --cml-danger-border: rgba(226, 112, 98, 0.32);
+    --cml-danger-text: #F29C92;
+    --cml-success-bg: rgba(72, 168, 118, 0.13);
+    --cml-success-border: rgba(102, 198, 146, 0.28);
+    --cml-status-orange: #F0A35E;
+    --cml-status-accent: #EB7B42;
+    --cml-status-blue: #8BC9E8;
+    --cml-status-red: #F29C92;
+    color-scheme: dark;
+  }
+
+  :root[data-theme='light'] {
+    --cml-bg: #FAF8F3;
+    --cml-bg-alt: #F1ECE1;
+    --cml-surface: #FFFFFF;
+    --cml-surface-elevated: #F5F1E7;
+    --cml-ink: #171411;
+    --cml-ink-soft: #312B25;
+    --cml-muted: #5C5449;
+    --cml-line: rgba(23, 20, 17, 0.11);
+    --cml-line-strong: rgba(23, 20, 17, 0.24);
+    --cml-accent: #C94E18;
+    --cml-accent-hover: #A93E10;
+    --cml-gold: #9A7435;
+    --cml-header-bg: rgba(250, 248, 243, 0.94);
+    --cml-veil: #FAF8F3;
+    --cml-scrim-strong: rgba(250, 248, 243, 0.94);
+    --cml-scrim-mid: rgba(250, 248, 243, 0.72);
+    --cml-scrim-soft: rgba(250, 248, 243, 0.34);
+    --cml-info-bg: #EEF4F6;
+    --cml-info-border: #C7DBE1;
+    --cml-info-text: #1E4D6B;
+    --cml-warm-bg: #EAE2D3;
+    --cml-warm-border: #D6CCB8;
+    --cml-warm-text: #171411;
+    --cml-danger-bg: #FCECEC;
+    --cml-danger-border: #F5C6C6;
+    --cml-danger-text: #9E2D2A;
+    --cml-success-bg: #EAF6F0;
+    --cml-success-border: #C6E8D6;
+    --cml-status-orange: #8C4F10;
+    --cml-status-accent: #C94E18;
+    --cml-status-blue: #1E4D6B;
+    --cml-status-red: #9E2D2A;
+    color-scheme: light;
+  }
+
   html {
     scroll-behavior: smooth;
-    background-color: #11100E;
-    color: #F5F1E8;
+    background-color: var(--cml-bg);
+    color: var(--cml-ink);
     font-family: var(--font-sans);
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     margin: 0;
-    overflow-x: hidden;
-    background-color: #11100E;
+    overflow-x: clip;
+    background-color: var(--cml-bg);
+    color: var(--cml-ink);
+    transition: background-color 360ms ease, color 360ms ease;
+  }
+
+  button,
+  a,
+  select,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+
+  /* Prevent automatic iOS Safari zoom when focusing form inputs on narrow phones */
+  @media (max-width: 639px) {
+    input:not([type='range']):not([type='checkbox']):not([type='radio']),
+    select,
+    textarea {
+      font-size: 16px;
+    }
   }
 
   h1, h2, h3 {
@@ -100,6 +193,86 @@ input[type='range'].narration-slider::-moz-range-thumb {
   border-radius: 999px;
   background: #D95F24;
   border: 1.5px solid #F5F1E8;
+}
+
+/* Dual-theme dashboard harmony for nested utility surfaces and form controls */
+.cml-dashboard select option {
+  background-color: var(--cml-surface);
+  color: var(--cml-ink);
+}
+
+:root[data-theme='dark'] .cml-dashboard .bg-white,
+:root[data-theme='dark'] .cml-dashboard .bg-\[\#FFFFFF\],
+:root[data-theme='dark'] .cml-dashboard .bg-\[\#FAFAFB\] {
+  background-color: var(--cml-surface);
+}
+
+:root[data-theme='dark'] .cml-dashboard .bg-\[\#F5F1E8\],
+:root[data-theme='dark'] .cml-dashboard .bg-\[\#FAF8F4\],
+:root[data-theme='dark'] .cml-dashboard .bg-\[\#FAF8F3\],
+:root[data-theme='dark'] .cml-dashboard .bg-\[\#EAE2D3\] {
+  background-color: var(--cml-surface-elevated);
+}
+
+:root[data-theme='dark'] .cml-dashboard .bg-\[\#FDF6F2\],
+:root[data-theme='dark'] .cml-dashboard .bg-\[\#FDF5F4\],
+:root[data-theme='dark'] .cml-dashboard .bg-\[\#FCECEC\] {
+  background-color: rgba(224, 107, 46, 0.14);
+}
+
+:root[data-theme='dark'] .cml-dashboard .bg-\[\#F5F1E8\]\/95,
+:root[data-theme='dark'] .cml-dashboard .bg-white\/95 {
+  background-color: rgba(24, 22, 18, 0.94);
+}
+
+:root[data-theme='dark'] .cml-dashboard .border-\[\#DDD4C2\],
+:root[data-theme='dark'] .cml-dashboard .border-\[\#EAE2D3\],
+:root[data-theme='dark'] .cml-dashboard .border-\[\#D6CCB8\],
+:root[data-theme='dark'] .cml-dashboard .divide-\[\#EAE2D3\] > :not(:first-child) {
+  border-color: var(--cml-line);
+}
+
+:root[data-theme='dark'] .cml-dashboard .text-\[\#11100E\],
+:root[data-theme='dark'] .cml-dashboard .text-\[\#1F2937\],
+:root[data-theme='dark'] .cml-dashboard .text-\[\#374151\] {
+  color: var(--cml-ink);
+}
+
+:root[data-theme='dark'] .cml-dashboard .text-\[\#5E574C\],
+:root[data-theme='dark'] .cml-dashboard .text-\[\#7A7265\],
+:root[data-theme='dark'] .cml-dashboard .text-\[\#858D99\] {
+  color: var(--cml-muted);
+}
+
+:root[data-theme='dark'] .cml-dashboard .text-\[\#1e4d6b\] {
+  color: var(--cml-status-blue);
+}
+
+:root[data-theme='dark'] .cml-dashboard .text-\[\#9E2D2A\],
+:root[data-theme='dark'] .cml-dashboard .text-\[\#7F2220\] {
+  color: var(--cml-status-red);
+}
+
+:root[data-theme='dark'] .cml-dashboard .hover\:bg-\[\#F5F1E8\]:hover,
+:root[data-theme='dark'] .cml-dashboard .hover\:bg-\[\#FAFAFB\]:hover {
+  background-color: var(--cml-surface-elevated);
+}
+
+:root[data-theme='dark'] .cml-dashboard .hover\:bg-\[\#11100E\]:hover {
+  background-color: var(--cml-accent-hover);
+}
+
+:root[data-theme='dark'] .cml-dashboard input:not([type='range']):not([type='checkbox']):not([type='radio']),
+:root[data-theme='dark'] .cml-dashboard select,
+:root[data-theme='dark'] .cml-dashboard textarea {
+  background-color: var(--cml-bg);
+  color: var(--cml-ink);
+  border-color: var(--cml-line);
+}
+
+:root[data-theme='dark'] .cml-dashboard input::placeholder,
+:root[data-theme='dark'] .cml-dashboard textarea::placeholder {
+  color: rgba(176, 166, 150, 0.62);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,9 +1,11 @@
 import express from 'express';
 import dotenv from 'dotenv';
 import path from 'path';
+import fs from 'fs/promises';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
+import { registerSwiggyMcpRoutes } from './server/swiggyMcp.ts';
 
 dotenv.config();
 
@@ -13,6 +15,9 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
+// CRITICAL: Nginx terminates TLS and forwards X-Forwarded-Proto: https.
+// Required so Secure + SameSite=None OAuth cookies persist inside the preview iframe.
+app.set('trust proxy', 1);
 app.use(express.json({ limit: '25mb' }));
 
 function getGeminiApiKey(): string | null {
@@ -103,6 +108,89 @@ interface CachedNarration {
 const MAX_CACHE_ENTRIES = 64;
 const narrationCache = new Map<string, CachedNarration>();
 const inFlightNarrations = new Map<string, Promise<CachedNarration>>();
+const NARRATION_CACHE_DIR = path.resolve(__dirname, '.narration-cache');
+const modelCooldownUntil = new Map<string, number>();
+
+function safeCacheFileBase(cacheKey: string): string {
+  return crypto.createHash('sha256').update(cacheKey).digest('hex').slice(0, 32);
+}
+
+async function readDiskCache(cacheKey: string): Promise<CachedNarration | null> {
+  try {
+    const base = safeCacheFileBase(cacheKey);
+    const metaPath = path.join(NARRATION_CACHE_DIR, `${base}.json`);
+    const metaRaw = await fs.readFile(metaPath, 'utf8');
+    const meta = JSON.parse(metaRaw) as {
+      ext: string;
+      mimeType: string;
+      provider: 'elevenlabs' | 'gemini-tts';
+      model: string;
+      voice: string;
+    };
+    const audioPath = path.join(NARRATION_CACHE_DIR, `${base}.${meta.ext}`);
+    const buffer = await fs.readFile(audioPath);
+    if (!buffer.length) return null;
+    return {
+      buffer,
+      mimeType: meta.mimeType,
+      provider: meta.provider,
+      model: meta.model,
+      voice: meta.voice,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function writeDiskCache(cacheKey: string, entry: CachedNarration): Promise<void> {
+  try {
+    await fs.mkdir(NARRATION_CACHE_DIR, { recursive: true });
+    const base = safeCacheFileBase(cacheKey);
+    const ext = entry.mimeType === 'audio/mpeg' ? 'mp3' : 'wav';
+    await fs.writeFile(path.join(NARRATION_CACHE_DIR, `${base}.${ext}`), entry.buffer);
+    await fs.writeFile(
+      path.join(NARRATION_CACHE_DIR, `${base}.json`),
+      JSON.stringify({
+        ext,
+        mimeType: entry.mimeType,
+        provider: entry.provider,
+        model: entry.model,
+        voice: entry.voice,
+      }),
+      'utf8'
+    );
+  } catch {
+    // Non-fatal if filesystem is read-only
+  }
+}
+
+function parseRetryMs(message: string): number {
+  // Handle messages like "Please retry in 20h42m57s" or "retry in 45s"
+  const match = message.match(/retry in\s+(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?/i);
+  if (match && (match[1] || match[2] || match[3])) {
+    const hours = Number(match[1] || 0);
+    const mins = Number(match[2] || 0);
+    const secs = Number(match[3] || 0);
+    const totalMs = (hours * 3600 + mins * 60 + secs) * 1000;
+    if (totalMs > 0) return Math.min(totalMs, 24 * 60 * 60 * 1000);
+  }
+  return 15 * 60 * 1000;
+}
+
+function isModelCoolingDown(model: string): boolean {
+  const until = modelCooldownUntil.get(model);
+  if (!until) return false;
+  if (Date.now() >= until) {
+    modelCooldownUntil.delete(model);
+    return false;
+  }
+  return true;
+}
+
+function recordModelRateLimit(model: string, errMessage: string): void {
+  const retryMs = parseRetryMs(errMessage);
+  modelCooldownUntil.set(model, Date.now() + retryMs);
+}
 
 function setCachedNarration(key: string, value: CachedNarration) {
   if (narrationCache.size >= MAX_CACHE_ENTRIES) {
@@ -125,14 +213,20 @@ const ALLOWED_UPLOAD_MIME_TYPES = new Set([
   'application/json',
 ]);
 
-function extractErrorMessage(err: unknown): { status: number; message: string } {
+function extractErrorMessage(err: unknown): { status: number; message: string; code?: string } {
   if (err && typeof err === 'object') {
-    const anyErr = err as { status?: number; message?: string };
+    const anyErr = err as { status?: number; message?: string; code?: string };
     const msg = anyErr.message || String(err);
-    if (msg.includes('RESOURCE_EXHAUSTED') || anyErr.status === 429) {
+    if (
+      anyErr.code === 'QUOTA_EXHAUSTED' ||
+      msg.includes('RESOURCE_EXHAUSTED') ||
+      msg.includes('Rate limit exceeded') ||
+      anyErr.status === 429
+    ) {
       return {
         status: 429,
-        message: 'Studio voice quota reached. Please wait a moment and try again.',
+        code: 'QUOTA_EXHAUSTED',
+        message: 'Studio voice daily quota reached. Switched to browser voice playback.',
       };
     }
     if (msg.includes('PERMISSION_DENIED') || msg.includes('API_KEY_INVALID') || anyErr.status === 403) {
@@ -157,17 +251,37 @@ app.get('/api/health', (_req, res) => {
     studioTtsConfigured: hasElevenLabs || hasGemini,
     ttsProvider: hasElevenLabs ? 'elevenlabs' : hasGemini ? 'gemini-tts' : 'none',
     ttsModel: hasElevenLabs ? 'eleven_multilingual_v2' : 'gemini-3.8-flash-tts',
+    swiggyMcpEndpoints: [
+      'https://mcp.swiggy.com/food',
+      'https://mcp.swiggy.com/im',
+      'https://mcp.swiggy.com/dineout',
+    ],
   });
 });
+
+// Mount Swiggy Builders Club MCP OAuth 2.1 + PKCE and read-only proxy routes
+registerSwiggyMcpRoutes(app);
 
 async function synthesizeGeminiNarration(
   text: string,
   preset: StudioVoicePreset
 ): Promise<CachedNarration> {
   const modelsToTry = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'];
+  const availableModels = modelsToTry.filter((m) => !isModelCoolingDown(m));
+
+  if (!availableModels.length) {
+    const quotaErr = new Error('Studio voice daily quota reached.') as Error & {
+      status?: number;
+      code?: string;
+    };
+    quotaErr.status = 429;
+    quotaErr.code = 'QUOTA_EXHAUSTED';
+    throw quotaErr;
+  }
+
   let lastError: unknown;
 
-  for (const ttsModel of modelsToTry) {
+  for (const ttsModel of availableModels) {
     try {
       const interaction = await audioAi!.interactions.create({
         model: ttsModel,
@@ -207,7 +321,18 @@ async function synthesizeGeminiNarration(
       }
     } catch (err) {
       lastError = err;
-      console.warn(`TTS model ${ttsModel} failed, trying fallback if available:`, err instanceof Error ? err.message : String(err));
+      const errMsg = err instanceof Error ? err.message : String(err);
+      const anyErr = err as { status?: number };
+      if (
+        anyErr?.status === 429 ||
+        errMsg.includes('RESOURCE_EXHAUSTED') ||
+        errMsg.includes('Rate limit exceeded')
+      ) {
+        recordModelRateLimit(ttsModel, errMsg);
+        console.warn(`TTS model ${ttsModel} hit rate limit; cooling down.`);
+      } else {
+        console.warn(`TTS model ${ttsModel} failed, trying fallback if available:`, errMsg);
+      }
     }
   }
 
@@ -250,9 +375,9 @@ app.post('/api/narrate', async (req, res) => {
   const envElevenVoice = process.env.ELEVENLABS_VOICE_ID?.trim();
   const cacheKey = `${provider}:${voiceKey}:${provider === 'elevenlabs' ? envElevenVoice || preset.elevenLabsDefaultVoiceId : preset.geminiVoice}:${textHash}`;
 
-  const sendAudio = (entry: CachedNarration, cacheStatus: 'hit' | 'miss' | 'shared') => {
+  const sendAudio = (entry: CachedNarration, cacheStatus: 'hit' | 'disk' | 'miss' | 'shared') => {
     res.setHeader('Content-Type', entry.mimeType);
-    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
     res.setHeader('X-TTS-Provider', entry.provider);
     res.setHeader('X-TTS-Model', entry.model);
     res.setHeader('X-TTS-Voice', entry.voice);
@@ -266,6 +391,13 @@ app.post('/api/narrate', async (req, res) => {
     return;
   }
 
+  const diskCached = await readDiskCache(cacheKey);
+  if (diskCached) {
+    setCachedNarration(cacheKey, diskCached);
+    sendAudio(diskCached, 'disk');
+    return;
+  }
+
   const pending = inFlightNarrations.get(cacheKey);
   if (pending) {
     try {
@@ -273,7 +405,7 @@ app.post('/api/narrate', async (req, res) => {
       sendAudio(entry, 'shared');
     } catch (err) {
       const parsed = extractErrorMessage(err);
-      res.status(parsed.status).json({ error: parsed.message });
+      res.status(parsed.status).json({ error: parsed.message, code: parsed.code });
     }
     return;
   }
@@ -337,11 +469,14 @@ app.post('/api/narrate', async (req, res) => {
   try {
     const entry = await job;
     setCachedNarration(cacheKey, entry);
+    void writeDiskCache(cacheKey, entry);
     sendAudio(entry, 'miss');
   } catch (err) {
     const parsed = extractErrorMessage(err);
-    console.error('Studio narration error:', parsed.message);
-    res.status(parsed.status).json({ error: parsed.message });
+    if (parsed.status !== 429) {
+      console.error('Studio narration error:', parsed.message);
+    }
+    res.status(parsed.status).json({ error: parsed.message, code: parsed.code });
   } finally {
     inFlightNarrations.delete(cacheKey);
   }
@@ -357,7 +492,7 @@ app.post('/api/analyze-demand', async (req, res) => {
     return;
   }
 
-  const { question, clustersSummary, experimentsSummary, evidenceCount } = req.body ?? {};
+  const { question, clustersSummary, experimentsSummary, evidenceCount, liveSwiggyContext } = req.body ?? {};
   if (typeof question !== 'string' || !question.trim()) {
     res.status(400).json({ error: 'Please provide an analysis question.' });
     return;
@@ -367,13 +502,21 @@ app.post('/api/analyze-demand', async (req, res) => {
     return;
   }
 
+  const sanitizedSwiggySnapshot =
+    typeof liveSwiggyContext === 'string' && liveSwiggyContext.trim()
+      ? liveSwiggyContext.trim().slice(0, 6000)
+      : null;
+
   try {
     const context = JSON.stringify(
       {
         clusters: Array.isArray(clustersSummary) ? clustersSummary.slice(0, 20) : [],
         experiments: Array.isArray(experimentsSummary) ? experimentsSummary.slice(0, 12) : [],
         manualEvidenceRecords: typeof evidenceCount === 'number' ? evidenceCount : 0,
-        note: 'All seed clusters and experiment metrics are SYNTHETIC DEMO DATA, not live Swiggy orders or verified student research.',
+        liveSwiggyMcpSnapshot: sanitizedSwiggySnapshot,
+        note: sanitizedSwiggySnapshot
+          ? 'Seed clusters and experiment metrics are SYNTHETIC DEMO DATA. The liveSwiggyMcpSnapshot field contains a real read-only output fetched from Swiggy MCP in this session; keep the two strictly separated.'
+          : 'All seed clusters and experiment metrics are SYNTHETIC DEMO DATA, not live Swiggy orders or verified student research.',
       },
       null,
       2
@@ -382,8 +525,8 @@ app.post('/api/analyze-demand', async (req, res) => {
     const interaction = await ai.interactions.create({
       model: 'gemini-helium',
       system_instruction:
-        'You are a rigorous food-tech product strategist analyzing Campus Menu Lab (a DIT University pilot concept). Always distinguish between synthetic demo signals, stated preferences, and verified transactions. Never claim real Swiggy data exists. Provide structured, concise, concrete recommendations with clear caveats.',
-      input: `Current workspace snapshot (synthetic demo data):\n${context}\n\nUser question:\n${question.trim()}`,
+        'You are a rigorous food-tech product strategist analyzing Campus Menu Lab (a DIT University pilot concept). Always distinguish between synthetic demo signals, stated preferences, verified transactions, and any optional live Swiggy MCP snapshot. Never invent live Swiggy listings or order numbers. Provide structured, concise, concrete recommendations with clear caveats.',
+      input: `Current workspace snapshot:\n${context}\n\nUser question:\n${question.trim()}`,
       generation_config: {
         thinking_level: 'high',
       },
@@ -395,7 +538,10 @@ app.post('/api/analyze-demand', async (req, res) => {
       analysis: text,
       model: 'gemini-helium',
       thinkingLevel: 'high',
-      caveat: 'Generated using synthetic workspace data. Validate recommendations with real student and restaurant research before committing inventory.',
+      usedLiveSwiggyMcp: Boolean(sanitizedSwiggySnapshot),
+      caveat: sanitizedSwiggySnapshot
+        ? 'Combines synthetic workspace demand clusters with a user-fetched Live Swiggy MCP snapshot. Verify restaurant capacity and actual student willingness before launching.'
+        : 'Generated using synthetic workspace data. Validate recommendations with real student and restaurant research before committing inventory.',
     });
   } catch (err) {
     const parsed = extractErrorMessage(err);

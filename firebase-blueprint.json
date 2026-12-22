@@ -222,6 +222,45 @@
         }
       },
       "required": ["ownerId", "method", "sample", "date", "finding", "limits", "createdAt"]
+    },
+    "PilotFeedback": {
+      "title": "PilotFeedback",
+      "description": "Real pilot feedback note submitted by a signed-in user for DIT University Campus Menu Lab (no email PII stored inside the document).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Student", "Restaurant partner", "Campus administrator", "Swiggy / business", "Visitor"]
+        },
+        "zone": {
+          "type": "string",
+          "enum": ["Hostel Zone A", "Hostel Zone B", "Academic Block", "Main Gate", "Library Zone"]
+        },
+        "rating": {
+          "type": "number"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "authorName", "role", "zone", "rating", "message", "createdAt"]
     }
   },
   "firestore": {
@@ -244,6 +283,10 @@
     "/research/{recordId}": {
       "schema": { "$ref": "#/entities/ResearchRecord" },
       "description": "Manually entered pilot evidence records owned by the authenticated user."
+    },
+    "/pilotFeedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/PilotFeedback" },
+      "description": "Real pilot feedback notes submitted by authenticated users (owner/admin readable)."
     }
   }
 }
